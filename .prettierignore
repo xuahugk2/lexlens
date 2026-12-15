@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+coverage
+.superpowers
+package-lock.json
+docs/lexlens-design.md
+docs/superpowers

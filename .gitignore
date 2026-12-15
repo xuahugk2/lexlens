@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+data/
+storage/documents/**/*.pdf
+*.log
+coverage/
+.superpowers/
+*.tsbuildinfo
