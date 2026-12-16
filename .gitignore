@@ -7,3 +7,7 @@ storage/documents/**/*.pdf
 coverage/
 .superpowers/
 *.tsbuildinfo
+
+# Local test PDFs (never committed)
+test-data/*
+!test-data/.gitkeep

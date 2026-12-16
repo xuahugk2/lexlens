@@ -40,7 +40,18 @@ npm run dev
 
 Backend: http://127.0.0.1:3000 (API docs at `/api/docs`). Frontend: http://127.0.0.1:5173, which proxies `/api` to the backend.
 
+## Adding documents
+
+The upload endpoint is `POST /api/documents` (multipart: `file` plus the fields of `DocumentInput`). Indexing runs in the background; `GET /api/index/status` shows how many documents are still pending. A PDF with no text layer is stored with status `need_ocr` (OCR is not part of the app). Search with `GET /api/search?q=...`; try it in the Swagger UI at `/api/docs`.
+
 ## Tests
+
+Real-data tests use two local PDFs that are never committed. Put them in `test-data/` with these names:
+
+- `test-data/bo-luat-hinh-su.pdf` (expects 415 Articles)
+- `test-data/bo-luat-to-tung-hinh-su.pdf` (expects 527 Articles)
+
+Without them those tests are skipped with a warning.
 
 ```bash
 npm test
@@ -53,6 +64,7 @@ npm run build
 ```
 backend/    NestJS API, SQLite migrations
 frontend/   React + Vite app
+test-data/  Local test PDFs (git-ignored except .gitkeep)
 shared/     API types shared by both (contracts.ts)
 storage/documents/<folder>/   PDF files (luat, nghi-dinh, thong-tu, quyet-dinh, nghi-quyet, khac)
 data/       SQLite data file (git-ignored)
