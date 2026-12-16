@@ -6,6 +6,7 @@ import request from 'supertest';
 import { createApp } from './app';
 import { loadConfig } from './config/app-config';
 import { findRepoRoot } from './config/find-repo-root';
+import { SearchIndexService } from './search/search-index.service';
 import { DatabaseService } from './database/database.service';
 
 describe('app', () => {
@@ -17,6 +18,7 @@ describe('app', () => {
     const dataDir = join(mkdtempSync(join(tmpdir(), 'lexlens-app-')), 'data');
     app = await createApp(loadConfig({ DATA_DIR: dataDir }, findRepoRoot(__dirname)));
     await app.init();
+    await app.get(SearchIndexService).whenReady();
   });
   afterAll(() => app.close());
 
