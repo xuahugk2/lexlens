@@ -1,0 +1,52 @@
+import { STOP_WORDS, normalizeForSearch, tokenize, toNfc } from './normalize';
+import { slugify } from './slugify';
+
+describe('normalizeForSearch', () => {
+  it('lowercases and strips Vietnamese diacritics', () => {
+    expect(normalizeForSearch('Điều 123. Tội giết người')).toBe('dieu 123. toi giet nguoi');
+  });
+
+  it('preserves length and character positions', () => {
+    const input = 'Đường lối, ĐẶC BIỆT, ổ';
+    const out = normalizeForSearch(input);
+    expect(out).toHaveLength(toNfc(input).length);
+    expect(out[0]).toBe('d');
+    expect(out.indexOf('duong')).toBe(0);
+    expect(out.indexOf('dac biet')).toBe(toNfc(input).indexOf('ĐẶC BIỆT'));
+  });
+
+  it('applies NFC first, so decomposed input normalizes to one letter', () => {
+    const decomposed = 'ế';
+    expect(normalizeForSearch(decomposed)).toBe('e');
+    expect(toNfc(decomposed)).toBe('ế');
+  });
+
+  it('keeps the length when a stray combining mark is left', () => {
+    const input = '́a';
+    expect(normalizeForSearch(input)).toHaveLength(toNfc(input).length);
+  });
+});
+
+describe('tokenize', () => {
+  it('splits on anything that is not a-z or 0-9', () => {
+    expect(tokenize('dieu 5, khoan 2 (a)')).toEqual(['dieu', '5', 'khoan', '2', 'a']);
+    expect(tokenize('71/2026/tt-bct')).toEqual(['71', '2026', 'tt', 'bct']);
+    expect(tokenize('')).toEqual([]);
+  });
+});
+
+describe('STOP_WORDS', () => {
+  it('contains normalized function words only', () => {
+    expect(STOP_WORDS.has('cua')).toBe(true);
+    expect(STOP_WORDS.has('toi')).toBe(false);
+  });
+});
+
+describe('slugify', () => {
+  it('produces lowercase ASCII hyphenated slugs', () => {
+    expect(slugify('71/2026/TT-BCT')).toBe('71-2026-tt-bct');
+    expect(slugify('Nghị định về đường')).toBe('nghi-dinh-ve-duong');
+    expect(slugify('Quyết định số 5')).toBe('quyet-dinh-so-5');
+    expect(slugify('  ')).toBe('untitled');
+  });
+});
