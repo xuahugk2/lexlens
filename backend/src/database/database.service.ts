@@ -1,11 +1,11 @@
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, BeforeApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import type { Database } from 'better-sqlite3';
 import { APP_CONFIG, AppConfig, ConfigError } from '../config/app-config';
 import { runMigrations } from './migration-runner';
 import { openDatabase } from './open-database';
 
 @Injectable()
-export class DatabaseService implements OnModuleInit, OnModuleDestroy {
+export class DatabaseService implements OnModuleInit, BeforeApplicationShutdown {
   private database?: Database;
 
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
@@ -33,7 +33,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     this.database = db;
   }
 
-  onModuleDestroy(): void {
+  beforeApplicationShutdown(): void {
     this.database?.close();
   }
 }

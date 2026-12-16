@@ -18,6 +18,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
+      if (status === 413) {
+        res
+          .status(413)
+          .json(
+            buildApiError(
+              413,
+              'The file is larger than the allowed upload size.',
+              'FILE_TOO_LARGE',
+            ),
+          );
+        return;
+      }
       const message = status === 404 ? 'Not found.' : exception.message;
       res
         .status(status)
