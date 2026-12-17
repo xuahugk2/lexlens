@@ -32,6 +32,15 @@ An invalid value stops startup with a message naming the variable.
 SQL files in `backend/migrations/` (`NNN_description.sql`) run automatically at startup, or manually with `npm run migrate`.
 A migration that was already applied must never be edited; add a new one instead.
 
+## Running the app
+
+```bash
+npm run build
+npm start -w backend
+```
+
+Open http://127.0.0.1:3000. The backend serves the built frontend, so one command and one port are enough. Choose **Upload document** to add a PDF, type a few words to search, and click a result to see the document's details.
+
 ## Development
 
 ```bash

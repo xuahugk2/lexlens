@@ -2,8 +2,9 @@
 
 ## Current state
 
-Last completed phase: **1b Documents backend**.
+Last completed phase: **2 Frontend foundation**.
 
+- Run: `npm run build`, then `npm start -w backend` and open http://127.0.0.1:3000
 - Install: `npm install`, then copy `.env.example` to `.env`
 - Develop: `npm run dev` (backend 3000, frontend 5173)
 - Verify: `npm run lint && npm run build && npm test`
@@ -20,6 +21,9 @@ Last completed phase: **1b Documents backend**.
 - Uniform `ApiError` responses and validation
 - Frontend page showing the server status through the dev proxy
 
+- Frontend: one page at `/` with all state in the URL (`q`, `typeId`, `doc`, `p`); light and dark theme saved as `lexlens-theme`; search with Article rows, browse mode, type filter with counts; upload, edit and delete from the UI; index status badges; works down to phone width. The backend serves `frontend/dist` when it exists.
+- The document panel is a placeholder (details, Edit document, Delete document); the PDF viewer comes in Phase 3.
+
 ## Contract changes
 
 none
@@ -35,22 +39,27 @@ none
 - 1b: `pdfjs-dist@3.11.174` (legacy CJS build) and `pdfkit@0.15.2` (newer versions are ESM-only) are pinned; the test font is DejaVu (`dejavu-fonts-ttf`).
 - 1b: field validation runs before file checks on upload.
 - 1b: the search index is notified after every final index status (done, need_ocr, failed), so text-less documents are still findable by metadata.
+- 2: `express@5.2.1` added to the backend as a direct dependency; the frontend is served when `frontend/dist/index.html` exists (no NODE_ENV check, since `npm start` sets none); frontend tests use Vitest, Testing Library and jsdom.
+- 2: dates are typed as DD-MM-YYYY in a text field, not a native date input.
 - 1b: the indexing queue drains on shutdown and the database closes in `beforeApplicationShutdown`.
 
 ## Known issues and TODOs
 
+- Result snippets start with the Article's own heading, so it appears twice (heading line and snippet start). Fix in the snippet builder in Phase 4.
+- Not built yet, by design: Rescan storage and Rebuild buttons (Phase 5), suggestion calls (Phase 5), issuing body / date / status filters and the sort menu (Phase 4), PDF viewing, highlight, Open folder and keyboard shortcuts (Phases 3 and 5).
+- Browser check ran in Chromium only; the two expected console lines are the 409 and 404 answers the check provokes on purpose (duplicate upload, deleted document in the URL).
 - The real-data tests ran against stand-in PDFs built from text exports of the two codes, not the original PDFs. Re-run `npm test` with the real PDFs in `test-data/` and check Article counts, page headers/footers, and the last two pages of the Penal Code (possibly scanned).
 - Not implemented yet (Phase 4): fuzzy matching, relaxed "most words" rerun, quoted phrases, "Điều N" and document-number ranking, filters other than `typeId` (accepted but ignored). Reveal is Phase 3; suggestions, rescan and rebuild are Phase 5.
 - pdfjs prints harmless "Cannot polyfill DOMMatrix/Path2D" warnings in tests.
 - Minor items deferred from the 1a review (Windows `copy .env.example .env` in README, `concurrently -k`, migration runner race, malformed JSON 400 has no `code`, `X-Powered-By`).
-- The built frontend is not served by the backend yet. The design does not assign this to a phase; proposed for Phase 2.
 
 ## Inputs for the next phase
 
-- Phase 2 (frontend) needs the 1b API; propose serving the built frontend from the backend.
+- Phase 3: the `p` URL parameter and `fileUrl(id)` exist; `highlightTerms` is returned by `useSearch`; the viewer panel in `ViewerPanel.tsx` is where the PDF goes.
 - Real PDFs in `test-data/` (never committed) to confirm the splitting on the originals.
 
 ## Phase history
 
 - 1a Foundation: done (merged)
-- 1b Documents backend: done, awaiting approval
+- 1b Documents backend: done (merged)
+- 2 Frontend foundation: done, awaiting approval

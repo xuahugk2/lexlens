@@ -20,6 +20,8 @@ export async function createTestApp(overrides: Partial<AppConfig> = {}): Promise
       { DATA_DIR: join(base, 'data'), STORAGE_DIR: join(base, 'storage') },
       findRepoRoot(__dirname),
     ),
+    // tests never pick up the developer's real frontend build
+    frontendDist: join(base, 'no-frontend'),
     ...overrides,
   };
   const app = await createApp(config);
