@@ -6,6 +6,7 @@ import { ApiExceptionFilter } from './common/api-exception.filter';
 import { allowedHosts, originProtection } from './common/origin-protection';
 import { createValidationPipe } from './common/validation.pipe';
 import { AppConfig } from './config/app-config';
+import { serveFrontend } from './static-frontend';
 
 export async function createApp(config: AppConfig): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule.forRoot(config), {
@@ -21,5 +22,6 @@ export async function createApp(config: AppConfig): Promise<INestApplication> {
     new DocumentBuilder().setTitle('LexLens API').setVersion('0.1.0').build(),
   );
   SwaggerModule.setup('api/docs', app, doc);
+  serveFrontend(app, config.frontendDist);
   return app;
 }

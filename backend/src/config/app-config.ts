@@ -11,6 +11,8 @@ export interface AppConfig {
   migrationsDir: string;
   maxUploadBytes: number;
   frontendDevPort: number;
+  /** Folder of the built frontend; served when it contains index.html. */
+  frontendDist: string;
   repoRoot: string;
 }
 
@@ -43,6 +45,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, repoRoot?: string): AppConfig
     migrationsDir: join(root, 'backend', 'migrations'),
     maxUploadBytes: int('MAX_UPLOAD_BYTES', 52428800, Number.MAX_SAFE_INTEGER),
     frontendDevPort: int('FRONTEND_DEV_PORT', 5173, 65535),
+    frontendDist: join(root, 'frontend', 'dist'),
     repoRoot: root,
   };
   if (problems.length > 0) throw new ConfigError(`Invalid configuration: ${problems.join('; ')}`);
