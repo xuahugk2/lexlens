@@ -1,26 +1,122 @@
-import { useEffect, useState } from 'react';
-import type { HealthResponse } from '@shared/contracts';
+import type { DocumentDto } from '@shared/contracts';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { DeleteDialog } from './components/DeleteDialog';
+import { DocumentForm } from './components/DocumentForm';
+import { ResultList } from './components/ResultList';
+import { ViewerPanel } from './components/ViewerPanel';
+import { TopBar } from './components/TopBar';
+import { TypeFilter } from './components/TypeFilter';
+import { Banner } from './components/ui/Banner';
+import { useFacets } from './hooks/useFacets';
+import { useHealth } from './hooks/useHealth';
+import { useIndexStatus } from './hooks/useIndexStatus';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { ApiRequestError } from './lib/api-error';
+import { parsePageState, toSearchParams, type PageState } from './lib/url-state';
 
 export function App() {
-  const [status, setStatus] = useState<'loading' | 'ok' | 'down'>('loading');
+  const [params, setParams] = useSearchParams();
+  const state = useMemo(() => parsePageState(params), [params]);
+  const [form, setForm] = useState<
+    { mode: 'upload' } | { mode: 'edit'; document: DocumentDto } | null
+  >(null);
+  const [deleting, setDeleting] = useState<DocumentDto | null>(null);
+  const phoneOverlay = useMediaQuery('(max-width: 1023px)');
+  const opener = useRef<HTMLElement | null>(null);
+  const health = useHealth();
+  const facets = useFacets();
+  useIndexStatus();
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? (r.json() as Promise<HealthResponse>) : Promise.reject(new Error())))
-      .then((h) => setStatus(h.status === 'ok' ? 'ok' : 'down'))
-      .catch(() => setStatus('down'));
-  }, []);
+  const update = useCallback(
+    (patch: Partial<PageState>, push = false) => {
+      setParams((prev) => toSearchParams({ ...parsePageState(prev), ...patch }), {
+        replace: !push,
+      });
+    },
+    [setParams],
+  );
+  const onSearch = useCallback((q: string) => update({ q }), [update]);
+  /** Leaving a document replaces its history entry when it no longer exists (404, deleted). */
+  const closeDoc = useCallback(
+    (push = true) => {
+      update({ doc: undefined, p: undefined }, push);
+      // give focus back to what opened the panel, or to the search box if that is gone
+      const el = opener.current;
+      opener.current = null;
+      setTimeout(() => {
+        (el?.isConnected ? el : document.querySelector<HTMLElement>('.search-box'))?.focus();
+      }, 0);
+    },
+    [update],
+  );
+  const onOpen = useCallback(
+    (doc: number, p: number) => {
+      opener.current = document.activeElement as HTMLElement | null;
+      update({ doc, p }, true);
+    },
+    [update],
+  );
+  const behindOverlay = phoneOverlay && state.doc !== undefined;
+
+  const unreachable =
+    health.error instanceof ApiRequestError && health.error.network ? health.error.message : null;
 
   return (
-    <main>
-      <h1>LexLens</h1>
-      <p>
-        {status === 'loading'
-          ? 'Checking server…'
-          : status === 'ok'
-            ? 'Server: ok'
-            : 'Server unreachable.'}
-      </p>
-    </main>
+    <div className="app">
+      <TopBar
+        inert={behindOverlay}
+        q={state.q}
+        onSearch={onSearch}
+        onUpload={() => setForm({ mode: 'upload' })}
+      />
+      {unreachable && <Banner tone="danger">{unreachable}</Banner>}
+      {health.data && !health.data.indexReady && <Banner>Search index is loading</Banner>}
+      <div className="filter-row" inert={behindOverlay}>
+        <TypeFilter
+          types={facets.data?.types ?? []}
+          selectedId={state.typeId}
+          onChange={(typeId) => update({ typeId })}
+        />
+      </div>
+      <main className="workspace">
+        <section className="results-column" aria-label="Results" inert={behindOverlay}>
+          <ResultList state={state} onOpen={onOpen} />
+        </section>
+        {state.doc !== undefined && (
+          <div className="viewer-column">
+            <ViewerPanel
+              docId={state.doc}
+              page={state.p}
+              onClose={() => closeDoc()}
+              onGone={() => closeDoc(false)}
+              onEdit={(document) => setForm({ mode: 'edit', document })}
+              onDelete={setDeleting}
+            />
+          </div>
+        )}
+      </main>
+      {deleting && (
+        <DeleteDialog
+          document={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            if (state.doc === deleting.id) closeDoc(false);
+            setDeleting(null);
+          }}
+        />
+      )}
+      {form && (
+        <DocumentForm
+          {...form}
+          onDone={() => setForm(null)}
+          onClose={() => setForm(null)}
+          onOpenExisting={(id) => {
+            setForm(null);
+            update({ doc: id, p: 1 }, true);
+          }}
+        />
+      )}
+    </div>
   );
 }
