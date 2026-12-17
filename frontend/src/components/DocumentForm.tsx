@@ -1,0 +1,301 @@
+import type { DocumentDto, DocumentInput, UpdateDocumentRequest } from '@shared/contracts';
+import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { useDocument } from '../hooks/useDocument';
+import { useDocumentMutations } from '../hooks/useDocumentMutations';
+import { useFacets } from '../hooks/useFacets';
+import { useHealth } from '../hooks/useHealth';
+import { ApiRequestError, duplicateId, fieldErrors } from '../lib/api-error';
+import { displayToIso, isoToDisplay } from '../lib/dates';
+import { Banner } from './ui/Banner';
+import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import { Field } from './ui/Field';
+
+type Props = {
+  onDone: (doc: DocumentDto) => void;
+  onClose: () => void;
+  onOpenExisting: (id: number) => void;
+} & ({ mode: 'upload' } | { mode: 'edit'; document: DocumentDto });
+
+interface Values {
+  typeId: string;
+  docNumber: string;
+  issuedDate: string;
+  effectiveDate: string;
+  issuingBody: string;
+  signer: string;
+  summary: string;
+}
+type Errors = Partial<Record<keyof Values | 'file', React.ReactNode>>;
+
+const DATE_ERROR = 'Use a real date in DD-MM-YYYY.';
+
+function initialValues(doc?: DocumentDto): Values {
+  return {
+    typeId: doc ? String(doc.type.id) : '',
+    docNumber: doc?.docNumber ?? '',
+    issuedDate: doc ? isoToDisplay(doc.issuedDate) : '',
+    effectiveDate: doc?.effectiveDate ? isoToDisplay(doc.effectiveDate) : '',
+    issuingBody: doc?.issuingBody ?? '',
+    signer: doc?.signer ?? '',
+    summary: doc?.summary ?? '',
+  };
+}
+
+/** "This PDF is already stored as <number>" with a button that opens that document. */
+function ExistingLink({
+  id,
+  text,
+  onOpen,
+}: {
+  id: number;
+  text: (number: string) => string;
+  onOpen: (id: number) => void;
+}) {
+  const existing = useDocument(id);
+  return (
+    <>
+      {text(existing.data?.docNumber ?? `document ${id}`)}{' '}
+      <button type="button" className="link-button" onClick={() => onOpen(id)}>
+        Open existing document
+      </button>
+    </>
+  );
+}
+
+export function DocumentForm(props: Props) {
+  const { mode, onDone, onClose, onOpenExisting } = props;
+  const editing = props.mode === 'edit' ? props.document : undefined;
+  const [values, setValues] = useState<Values>(() => initialValues(editing));
+  const [file, setFile] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+  const [banner, setBanner] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const facets = useFacets();
+  const health = useHealth();
+  const { create, update } = useDocumentMutations();
+  const pending = create.isPending || update.isPending;
+  const set = (key: keyof Values) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [key]: e.target.value }));
+
+  // The visible name always comes from this state, and an emptied picker clears it.
+  const pick = (f: File | null | undefined) => {
+    setFile(f ?? null);
+    setErrors((e) => ({ ...e, file: undefined }));
+  };
+  const fileId = useId();
+
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if (mode === 'upload') {
+      const max = health.data?.maxUploadBytes;
+      if (!file) e.file = 'Choose a PDF file.';
+      else if (!/\.pdf$/i.test(file.name)) e.file = 'Only PDF files are accepted.';
+      else if (max !== undefined && file.size > max)
+        e.file = `This file is over ${Math.floor(max / 1048576)} MB.`;
+    }
+    if (!values.typeId) e.typeId = 'Choose a document type.';
+    if (!values.docNumber.trim()) e.docNumber = 'Enter the document number.';
+    if (!values.issuingBody.trim()) e.issuingBody = 'Enter the issuing body.';
+    if (!values.summary.trim()) e.summary = 'Enter a summary.';
+    if (!values.issuedDate.trim()) e.issuedDate = 'Enter the issued date (DD-MM-YYYY).';
+    else if (!displayToIso(values.issuedDate)) e.issuedDate = DATE_ERROR;
+    if (values.effectiveDate.trim() && !displayToIso(values.effectiveDate))
+      e.effectiveDate = DATE_ERROR;
+    return e;
+  };
+
+  const fail = (err: unknown) => {
+    if (!(err instanceof ApiRequestError)) {
+      setBanner('Something went wrong. Try again.');
+      return;
+    }
+    const existing = duplicateId(err);
+    switch (err.code) {
+      case 'VALIDATION_FAILED':
+        setErrors(fieldErrors(err));
+        break;
+      case 'NOT_A_PDF':
+      case 'FILE_TOO_LARGE':
+        setErrors({ file: err.message });
+        break;
+      case 'DUPLICATE_FILE':
+        if (existing !== null)
+          setErrors({
+            file: (
+              <ExistingLink
+                id={existing}
+                text={(n) => `This PDF is already stored as ${n}.`}
+                onOpen={onOpenExisting}
+              />
+            ),
+          });
+        break;
+      case 'DUPLICATE_NUMBER':
+        if (existing !== null)
+          setErrors({
+            docNumber: (
+              <ExistingLink
+                id={existing}
+                text={() => 'A document with this type and number already exists.'}
+                onOpen={onOpenExisting}
+              />
+            ),
+          });
+        break;
+      default:
+        setBanner(err.message);
+    }
+  };
+
+  const toInput = (): DocumentInput => ({
+    typeId: Number(values.typeId),
+    docNumber: values.docNumber.trim(),
+    issuedDate: displayToIso(values.issuedDate) as string,
+    effectiveDate: values.effectiveDate.trim() ? displayToIso(values.effectiveDate) : null,
+    issuingBody: values.issuingBody.trim(),
+    signer: values.signer.trim() || null,
+    summary: values.summary.trim(),
+  });
+
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (pending) return;
+    setBanner(null);
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    const input = toInput();
+    try {
+      if (editing) {
+        const original: DocumentInput = {
+          typeId: editing.type.id,
+          docNumber: editing.docNumber,
+          issuedDate: editing.issuedDate,
+          effectiveDate: editing.effectiveDate,
+          issuingBody: editing.issuingBody,
+          signer: editing.signer,
+          summary: editing.summary,
+        };
+        const body: UpdateDocumentRequest = {};
+        for (const key of Object.keys(input) as (keyof DocumentInput)[]) {
+          if (input[key] !== original[key]) (body as Record<string, unknown>)[key] = input[key];
+        }
+        if (Object.keys(body).length === 0) {
+          onClose();
+          return;
+        }
+        onDone(await update.mutateAsync({ id: editing.id, body }));
+      } else {
+        onDone(await create.mutateAsync({ input, file: file as File }));
+      }
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    pick(e.dataTransfer.files[0]);
+  };
+
+  const submitLabel = editing ? 'Save changes' : 'Upload document';
+  return (
+    <Dialog
+      title={editing ? 'Edit document' : 'Upload document'}
+      onClose={onClose}
+      closable={!pending}
+    >
+      <form className="doc-form" onSubmit={(e) => void submit(e)} noValidate>
+        {banner && <Banner tone="danger">{banner}</Banner>}
+        {!editing && (
+          <div className="ui-field">
+            <label htmlFor={fileId}>PDF file</label>
+            <div
+              className="drop-area"
+              data-testid="drop-area"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={onDrop}
+            >
+              <span>{file ? file.name : 'Drop a PDF here, or'}</span>
+              <Button onClick={() => fileInput.current?.click()}>Choose PDF</Button>
+              <input
+                id={fileId}
+                ref={fileInput}
+                className="sr-only"
+                type="file"
+                accept="application/pdf,.pdf"
+                aria-describedby={errors.file ? `${fileId}-error` : undefined}
+                aria-invalid={errors.file ? true : undefined}
+                onChange={(e) => pick(e.target.files?.[0])}
+              />
+            </div>
+            {errors.file && (
+              <p id={`${fileId}-error`} className="ui-error">
+                {errors.file}
+              </p>
+            )}
+          </div>
+        )}
+        <Field label="Document type" error={errors.typeId}>
+          <select value={values.typeId} onChange={set('typeId')}>
+            <option value="">Choose a type</option>
+            {(facets.data?.types ?? []).map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nameVi}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Document number" error={errors.docNumber}>
+          <input value={values.docNumber} onChange={set('docNumber')} autoComplete="off" />
+        </Field>
+        <Field label="Issuing body" error={errors.issuingBody}>
+          <input
+            value={values.issuingBody}
+            onChange={set('issuingBody')}
+            list="issuing-bodies"
+            autoComplete="off"
+          />
+        </Field>
+        <datalist id="issuing-bodies">
+          {(facets.data?.issuingBodies ?? []).map((b) => (
+            <option key={b.name} value={b.name} />
+          ))}
+        </datalist>
+        <div className="form-row">
+          <Field label="Issued date" error={errors.issuedDate} hint="DD-MM-YYYY">
+            <input
+              value={values.issuedDate}
+              onChange={set('issuedDate')}
+              placeholder="DD-MM-YYYY"
+              inputMode="numeric"
+            />
+          </Field>
+          <Field label="Effective date" error={errors.effectiveDate} hint="DD-MM-YYYY, optional">
+            <input
+              value={values.effectiveDate}
+              onChange={set('effectiveDate')}
+              placeholder="DD-MM-YYYY"
+              inputMode="numeric"
+            />
+          </Field>
+        </div>
+        <Field label="Signer" error={errors.signer}>
+          <input value={values.signer} onChange={set('signer')} autoComplete="off" />
+        </Field>
+        <Field label="Summary" error={errors.summary}>
+          <textarea value={values.summary} onChange={set('summary')} rows={3} />
+        </Field>
+        <div className="form-actions">
+          <Button disabled={pending} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
