@@ -1,7 +1,7 @@
 import { useSearch } from '../hooks/useSearch';
 import { ApiRequestError } from '../lib/api-error';
 import { relaxedLine, resultsLine } from '../lib/format';
-import type { PageState } from '../lib/url-state';
+import { hasFilter, type PageState } from '../lib/url-state';
 import { DocumentRow } from './DocumentRow';
 import { UnitRow } from './UnitRow';
 import { Button } from './ui/Button';
@@ -21,6 +21,7 @@ export function ResultList({
   const search = useSearch(state);
   const q = state.q.trim();
   const browse = q === '';
+  const filtered = hasFilter(state);
 
   if (search.error) {
     return (
@@ -40,11 +41,14 @@ export function ResultList({
     );
   }
   if (search.items.length === 0) {
-    const text = !browse
-      ? `No results for '${q}'. Try fewer words or choose All types.`
-      : state.typeId !== undefined
-        ? 'No documents of this type. Choose All types or upload one.'
-        : 'No documents yet. Choose Upload document to add a PDF.';
+    const text =
+      !browse && search.termTotal === 0
+        ? `There are no searchable words in '${q}'. Try other words.`
+        : !browse
+          ? `No results for '${q}'. Try fewer words${filtered ? ' or clear a filter' : ''}.`
+          : filtered
+            ? 'No documents match these filters. Clear a filter or upload one.'
+            : 'No documents yet. Choose Upload document to add a PDF.';
     return <p className="list-state">{text}</p>;
   }
 

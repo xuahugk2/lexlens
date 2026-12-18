@@ -28,22 +28,40 @@ export function tokenize(normalized: string): string[] {
   return normalized.split(/[^a-z0-9]+/).filter((t) => t.length > 0);
 }
 
-export const STOP_WORDS: ReadonlySet<string> = new Set([
+/**
+ * Words dropped from a query. They are matched on the accented spelling, so "tài sản",
+ * "thị trường" and "đô thị" keep their first word; `STOP_WORDS_PLAIN` are the few that are
+ * also dropped when typed without accents because no common legal word shares their letters.
+ */
+export const STOP_WORDS_ACCENTED: ReadonlySet<string> = new Set(
+  [
+    'của',
+    'và',
+    'các',
+    'là',
+    'những',
+    'một',
+    'được',
+    'trong',
+    'cho',
+    'với',
+    'khi',
+    'thì',
+    'này',
+    'do',
+    'tại',
+    'về',
+  ].map((w) => w.normalize('NFC')),
+);
+
+export const STOP_WORDS_PLAIN: ReadonlySet<string> = new Set([
   'cua',
   'va',
   'cac',
-  'la',
   'nhung',
-  'mot',
-  'the',
   'duoc',
   'trong',
-  'cho',
   'voi',
   'khi',
-  'thi',
   'nay',
-  'do',
-  'tai',
-  've',
 ]);

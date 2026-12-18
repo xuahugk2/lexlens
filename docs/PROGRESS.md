@@ -2,7 +2,7 @@
 
 ## Current state
 
-Last completed phase: **3 Viewer, highlight, open folder**.
+Last completed phase: **4 Search tuning and filters**.
 
 - Run: `npm run build`, then `npm start -w backend` and open http://127.0.0.1:3000
 - Install: `npm install`, then copy `.env.example` to `.env`
@@ -21,12 +21,14 @@ Last completed phase: **3 Viewer, highlight, open folder**.
 - Uniform `ApiError` responses and validation
 - Frontend page showing the server status through the dev proxy
 
-- Frontend: one page at `/` with all state in the URL (`q`, `typeId`, `doc`, `p`); light and dark theme saved as `lexlens-theme`; search with Article rows, browse mode, type filter with counts; upload, edit and delete from the UI; index status badges; works down to phone width. The backend serves `frontend/dist` when it exists.
+- Frontend: one page at `/` with all state in the URL (`q`, `typeId`, `issuingBody`, `issuedFrom`, `issuedTo`, `status`, `sort`, `doc`, `p`); light and dark theme saved as `lexlens-theme`; search with Article rows, browse mode, filter chips (type with counts, issuing body, issued date, status) and a sort menu; upload, edit and delete from the UI; index status badges; works down to phone width. The backend serves `frontend/dist` when it exists.
 - The document panel shows the PDF (pdf.js, only pages near the screen are drawn), highlights the search words (accent-insensitive, a phrase wrapped over lines is marked on each line), shows "Match N of M" with Previous and Next, Open folder, Edit and Delete; `Esc` closes it. On a phone the facts and actions sit behind "Document details". A page opened without a match on it (such as a metadata-only hit) stays on that page and shows the total ("N matches").
+
+- Search (Phase 4): query parser (plain words, quoted phrases, `Điều N`, document numbers), fuzzy and prefix expansion from the index vocabulary, strict run then a relaxed "most words" rerun when fewer than 3 rows, filters and sort applied before ranking, snippets that skip the Article heading and mark phrases.
 
 ## Contract changes
 
-none
+none (the Phase 1a contract already had `termMatch`, `relaxed`, `maxMatched`, filters and `sort`; Phase 4 only fills them in)
 
 ## Deviations from the design
 
@@ -42,28 +44,28 @@ none
 - 2: `express@5.2.1` added to the backend as a direct dependency; the frontend is served when `frontend/dist/index.html` exists (no NODE_ENV check, since `npm start` sets none); frontend tests use Vitest, Testing Library and jsdom.
 - 2: dates are typed as DD-MM-YYYY in a text field, not a native date input.
 - 3: the viewer uses `pdfjs-dist@3.11.174` directly (not `@react-pdf-viewer`: it needs a per-line, document-wide highlight and match count, and that library is unmaintained and has no React 19 support). Edit and Delete moved to the end of header row 2. Open folder spawns `explorer.exe` with `['/select,', path]`.
+- 4: the highlight cap is 100 terms, not 80, so ten words with ten expansions each are all marked; `makeSnippet` takes an options object as its third argument.
 - 1b: the indexing queue drains on shutdown and the database closes in `beforeApplicationShutdown`.
 
 ## Known issues and TODOs
 
-- Result snippets start with the Article's own heading, so it appears twice (heading line and snippet start). Fix in the snippet builder in Phase 4.
-- Not built yet, by design: Rescan storage and Rebuild buttons (Phase 5), suggestion calls (Phase 5), issuing body / date / status filters and the sort menu (Phase 4), keyboard shortcuts such as `n` and `Shift+n` (Phase 5).
-- **Open folder was never run on real Windows** (the build machine is Linux); the spawn is covered by tests with a stand-in process. Please try it once and report what Explorer does.
+- Not built yet, by design: Rescan storage and Rebuild buttons (Phase 5), suggestion calls (Phase 5), keyboard shortcuts such as `n` and `Shift+n` (Phase 5).
 - A scanned page has no text, so it shows no highlight until OCR (Phase 6, optional). The build prints a harmless pdf.js warning about `eval` (a Node-only code path).
-- Highlight handles multi-word terms already; quoted-phrase search arrives in Phase 4.
 - Browser check ran in Chromium only; the two expected console lines are the 409 and 404 answers the check provokes on purpose (duplicate upload, deleted document in the URL).
 - The real-data tests ran against stand-in PDFs built from text exports of the two codes, not the original PDFs. Re-run `npm test` with the real PDFs in `test-data/` and check Article counts, page headers/footers, and the last two pages of the Penal Code (possibly scanned).
-- Not implemented yet (Phase 4): fuzzy matching, relaxed "most words" rerun, quoted phrases, "Điều N" and document-number ranking, filters other than `typeId` (accepted but ignored). Suggestions, rescan and rebuild are Phase 5.
+- Phase 4 notes: 4-letter words get one-edit neighbours (for `giet`: `biet`, `viet`, `tiet`) as the spec says, and they are highlighted too; the highlight cap is 100 terms (10 words x 10 expansions). Open folder was confirmed on Windows after the Phase 3 fix. Suggestions, rescan and rebuild are Phase 5.
 - pdfjs prints harmless "Cannot polyfill DOMMatrix/Path2D" warnings in tests.
 - Minor items deferred from the 1a review (Windows `copy .env.example .env` in README, `concurrently -k`, migration runner race, malformed JSON 400 has no `code`, `X-Powered-By`).
 
 ## Inputs for the next phase
 
-- Phase 4: `highlightTerms` may now contain fuzzy or expanded words and quoted phrases (one entry with spaces); `lib/highlight.ts` (`buildHighlightRegex`) already handles both, and the match counter in the viewer uses the same function.
+- Phase 5: `highlightTerms` now contains fuzzy or expanded words and quoted phrases (one entry with spaces); `lib/highlight.ts` (`buildHighlightRegex`) already handles both, and the match counter in the viewer uses the same function.
 - Real PDFs in `test-data/` (never committed) to confirm the splitting on the originals.
 
 ## Phase history
 
 - 1a Foundation: done (merged)
 - 1b Documents backend: done (merged)
-- 2 Frontend foundation: done, awaiting approval
+- 2 Frontend foundation: done (merged)
+- 3 Viewer, highlight, open folder: done (merged, plus fix for Open folder)
+- 4 Search tuning and filters: done, awaiting approval

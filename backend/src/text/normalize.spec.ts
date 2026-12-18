@@ -1,4 +1,10 @@
-import { STOP_WORDS, normalizeForSearch, tokenize, toNfc } from './normalize';
+import {
+  STOP_WORDS_ACCENTED,
+  STOP_WORDS_PLAIN,
+  normalizeForSearch,
+  tokenize,
+  toNfc,
+} from './normalize';
 import { slugify } from './slugify';
 
 describe('normalizeForSearch', () => {
@@ -35,10 +41,12 @@ describe('tokenize', () => {
   });
 });
 
-describe('STOP_WORDS', () => {
-  it('contains normalized function words only', () => {
-    expect(STOP_WORDS.has('cua')).toBe(true);
-    expect(STOP_WORDS.has('toi')).toBe(false);
+describe('stop words', () => {
+  it('lists function words by accented spelling, and a few safe ones unaccented', () => {
+    expect(STOP_WORDS_ACCENTED.has('của')).toBe(true);
+    expect(STOP_WORDS_ACCENTED.has('tài')).toBe(false);
+    expect(STOP_WORDS_PLAIN.has('cua')).toBe(true);
+    expect(STOP_WORDS_PLAIN.has('tai')).toBe(false);
   });
 });
 

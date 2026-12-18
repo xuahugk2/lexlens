@@ -6,7 +6,7 @@ import { DocumentForm } from './components/DocumentForm';
 import { ResultList } from './components/ResultList';
 import { ViewerPanel } from './components/ViewerPanel';
 import { TopBar } from './components/TopBar';
-import { TypeFilter } from './components/TypeFilter';
+import { FilterRow } from './components/FilterRow';
 import { Banner } from './components/ui/Banner';
 import { useFacets } from './hooks/useFacets';
 import { useHealth } from './hooks/useHealth';
@@ -75,13 +75,7 @@ export function App() {
       />
       {unreachable && <Banner tone="danger">{unreachable}</Banner>}
       {health.data && !health.data.indexReady && <Banner>Search index is loading</Banner>}
-      <div className="filter-row" inert={behindOverlay}>
-        <TypeFilter
-          types={facets.data?.types ?? []}
-          selectedId={state.typeId}
-          onChange={(typeId) => update({ typeId })}
-        />
-      </div>
+      <FilterRow state={state} facets={facets.data} inert={behindOverlay} onChange={update} />
       <main className="workspace">
         <section className="results-column" aria-label="Results" inert={behindOverlay}>
           <ResultList state={state} onOpen={onOpen} />

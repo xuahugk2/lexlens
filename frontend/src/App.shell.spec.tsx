@@ -38,6 +38,29 @@ describe('App shell', () => {
     expect(await screen.findByRole('button', { name: /Nghị định/ })).toBeInTheDocument();
   });
 
+  it('keeps filters and sort in the URL and sends them to the API', async () => {
+    const { calls } = fakeApi({
+      'GET /api/health': health(),
+      'GET /api/facets': { json: facets() },
+      'GET /api/search': { json: searchResponse() },
+      'GET /api/index/status': { json: IDLE },
+    });
+    mount('/?q=abc&status=upcoming&issuingBody=Qu%E1%BB%91c+h%E1%BB%99i');
+    expect(await screen.findByRole('button', { name: /Upcoming/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Sort: Relevance/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Newest issued' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('sort=issued_desc'));
+    expect(screen.getByTestId('where')).toHaveTextContent('status=upcoming');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear status filter' }));
+    await waitFor(() => expect(screen.getByTestId('where')).not.toHaveTextContent('status='));
+    const sent = calls
+      .filter((c) => c.url.pathname === '/api/search')
+      .map((c) => c.url.searchParams);
+    expect(sent[0].get('status')).toBe('upcoming');
+    expect(sent[0].get('issuingBody')).toBe('Quốc hội');
+    expect(sent.some((p) => p.get('sort') === 'issued_desc')).toBe(true);
+  });
+
   it('writes the typed query to the URL', async () => {
     fakeApi({
       'GET /api/health': health(),
