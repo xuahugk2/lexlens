@@ -19,7 +19,7 @@ describe('makeSnippet', () => {
 
   it('crops long text around the first match with ellipses', () => {
     const text = `${'lorem ipsum '.repeat(100)}giết người ${'dolor sit '.repeat(100)}`;
-    const s = makeSnippet(text, ['giet'], 220);
+    const s = makeSnippet(text, ['giet'], {}, 220);
     expect(s.length).toBeLessThan(400);
     expect(s.startsWith('…')).toBe(true);
     expect(s.endsWith('…')).toBe(true);

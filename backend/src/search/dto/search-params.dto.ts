@@ -7,7 +7,6 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export class SearchParamsDto implements SearchParams {
   @IsOptional() @IsString() @MaxLength(500) q?: string;
   @IsOptional() @Type(() => Number) @IsInt() typeId?: number;
-  // Accepted now, applied in Phase 4.
   @IsOptional() @IsString() @MaxLength(200) issuingBody?: string;
   @IsOptional() @Matches(ISO_DATE) issuedFrom?: string;
   @IsOptional() @Matches(ISO_DATE) issuedTo?: string;

@@ -21,13 +21,40 @@ function escapeRegExp(s: string): string {
  * the matches in <mark>. Everything else is HTML-escaped. Positions in the normalized text
  * equal positions in the NFC text, so the match offsets apply to the original letters.
  */
-export function makeSnippet(text: string, terms: string[], maxLength = 220): string {
-  const original = toNfc(text).replace(/\s/g, ' ');
+export interface SnippetOptions {
+  /** Start after the first line (an Article heading) when something matches below it. */
+  skipHeading?: boolean;
+}
+
+function termPattern(term: string): string {
+  // a term with spaces is a quoted phrase: its words may be separated by any run of spaces
+  return term.split(' ').filter(Boolean).map(escapeRegExp).join('\\s+');
+}
+
+export function makeSnippet(
+  text: string,
+  terms: string[],
+  opts: SnippetOptions = {},
+  maxLength = 220,
+): string {
+  const full = toNfc(text);
+  let body = full;
+  if (opts.skipHeading) {
+    const nl = full.indexOf('\n');
+    if (nl >= 0) {
+      const rest = normalizeForSearch(full.slice(nl + 1).replace(/\s/g, ' '));
+      const hit = terms.some((t) =>
+        new RegExp(`(?<![a-z0-9])${termPattern(t)}(?![a-z0-9])`).test(rest),
+      );
+      if (hit) body = full.slice(nl + 1);
+    }
+  }
+  const original = body.replace(/\s/g, ' ');
   const normalized = normalizeForSearch(original);
 
   const ranges: [number, number][] = [];
   for (const term of terms) {
-    const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(term)}(?![a-z0-9])`, 'g');
+    const re = new RegExp(`(?<![a-z0-9])${termPattern(term)}(?![a-z0-9])`, 'g');
     for (const m of normalized.matchAll(re)) ranges.push([m.index, m.index + m[0].length]);
   }
   ranges.sort((a, b) => a[0] - b[0]);
