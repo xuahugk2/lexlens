@@ -23,11 +23,15 @@ import { parseByteRange } from './byte-range';
 import { DocumentInputDto } from './dto/document-input.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentsService, UploadedPdf } from './documents.service';
+import { RevealService } from './reveal.service';
 
 @ApiTags('documents')
 @Controller('documents')
 export class DocumentsController {
-  constructor(private readonly documents: DocumentsService) {}
+  constructor(
+    private readonly documents: DocumentsService,
+    private readonly reveal: RevealService,
+  ) {}
 
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -56,6 +60,12 @@ export class DocumentsController {
   @HttpCode(204)
   remove(@Param('id', new ParseIdPipe()) id: number): Promise<void> {
     return this.documents.remove(id);
+  }
+
+  @Post(':id/reveal')
+  @HttpCode(204)
+  revealInExplorer(@Param('id', new ParseIdPipe()) id: number): Promise<void> {
+    return this.reveal.reveal(id);
   }
 
   @Get(':id/file')

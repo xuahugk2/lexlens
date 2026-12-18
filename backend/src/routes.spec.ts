@@ -41,7 +41,7 @@ describe('route table', () => {
     const { app } = await createTestApp();
     try {
       const expected = Object.entries(PHASE)
-        .filter(([, phase]) => phase === '1a' || phase === '1b')
+        .filter(([, phase]) => phase === '1a' || phase === '1b' || phase === '3')
         .map(([key]) => key)
         .sort();
       const actual = registeredRoutes(app)
