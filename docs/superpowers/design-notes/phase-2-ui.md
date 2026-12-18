@@ -61,3 +61,11 @@ Motion: only the viewer panel sliding in and the dialog opening, both off under 
 ## Viewer (Phase 3)
 
 The PDF sits on the `wash` colour as light sheets with a thin rule and no shadow; the page number hangs under each sheet's right edge, echoing the hanging Article label of the result list. Marks keep the spec's yellow at about half strength so the print stays readable through them (a multiply blend does not work here: pdf.js text spans are transformed and so isolate the blend); the active match adds a 2 px focus-colour outline, so "current" does not depend on colour alone. Pages that are not on screen are plain empty sheets (no spinner per page), so scrolling a 200-page code looks calm. Header: row 1 holds identity on the left and the match counter, previous/next, Open folder and close on the right; row 2 holds the facts, with Edit and Delete at its end. Review against the generic defaults: no cards, no gradients, no icon-in-circle buttons; the counter is plain text ("Match 2 of 7"); buttons are labelled with words.
+
+## Filters (Phase 4)
+
+- One chip shell (`FilterMenu`) for every filter, so type, issuing body, issued date and status look and behave alike: pill, caret, and when active an inked border with the value and a × that clears it. The only memorable element stays the highlighted result text; the filter row stays quiet.
+- Sort sits alone on the right of the same row and appears only when there is a query (browse is always newest first). On a phone the row wraps and the sort chip drops to its own line, still right-aligned.
+- Issuing body menu has a search box that ignores accents; issued date is two DD-MM-YYYY fields with an Apply button and inline errors ("Use DD-MM-YYYY, for example 31-01-2020."); status is Any / In force / Upcoming.
+- Rejected generic defaults: no icons in chips, no coloured dots except the existing type swatch, no counts on chips, no motion.
+- Critique from real screenshots (1280 and 390 px, light and dark): no horizontal overflow, menus stay inside the viewport, active chips are distinguishable by border alone in both themes.
