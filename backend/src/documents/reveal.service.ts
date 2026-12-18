@@ -27,7 +27,7 @@ export class RevealService {
     }
     await new Promise<void>((resolve, reject) => {
       const child = this.runtime.spawn('explorer.exe', ['/select,', info.path], {
-        windowsHide: true,
+        // no windowsHide: it would hide the Explorer window that this call is meant to show
         stdio: 'ignore',
       });
       child.once('error', reject);

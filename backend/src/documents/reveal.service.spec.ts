@@ -36,6 +36,8 @@ describe('RevealService', () => {
     expect(calls[0].cmd).toBe('explorer.exe');
     expect(calls[0].args).toEqual(['/select,', 'C:\\store\\documents\\ab\\1.pdf']);
     expect(calls[0].opts.shell).toBeUndefined();
+    // windowsHide would hide the Explorer window itself
+    expect(calls[0].opts.windowsHide).toBeFalsy();
   });
 
   it('treats Explorer exit code 1 as success', async () => {
