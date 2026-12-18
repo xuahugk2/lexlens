@@ -216,10 +216,24 @@ export class DocumentsRepository {
   }
 
   sectionsByIds(ids: number[]): SectionRow[] {
-    if (ids.length === 0) return [];
-    const marks = ids.map(() => '?').join(',');
+    const out: SectionRow[] = [];
+    // SQLite limits the number of parameters in one statement, so ask in chunks
+    for (let i = 0; i < ids.length; i += 500) {
+      const chunk = ids.slice(i, i + 500);
+      const marks = chunk.map(() => '?').join(',');
+      out.push(
+        ...(this.db
+          .prepare(`SELECT * FROM sections WHERE id IN (${marks})`)
+          .all(...chunk) as SectionRow[]),
+      );
+    }
+    return out;
+  }
+
+  /** Units with exactly this label, e.g. 'Điều 5', in every document. */
+  sectionsByLabel(label: string): SectionRow[] {
     return this.db
-      .prepare(`SELECT * FROM sections WHERE id IN (${marks})`)
-      .all(...ids) as SectionRow[];
+      .prepare('SELECT * FROM sections WHERE label = ? ORDER BY document_id, ordinal')
+      .all(label) as SectionRow[];
   }
 }

@@ -60,22 +60,32 @@ describe('GET /api/search', () => {
 
   it('returns one unit row per matching Article with a marked snippet', async () => {
     const res = await search({ q: 'giet nguoi' }).expect(200);
-    expect(Object.keys(res.body).sort()).toEqual([...RESPONSE_KEYS].sort());
+    // fewer than 3 rows match every word, so the relaxed rerun ran and `relaxed` is present
+    expect(
+      Object.keys(res.body)
+        .filter((k) => k !== 'relaxed')
+        .sort(),
+    ).toEqual([...RESPONSE_KEYS].sort());
     const rows = res.body.items.filter((r: { unit?: unknown }) => r.unit);
     const labels = rows.map((r: { unit: { label: string } }) => r.unit.label);
     expect(labels).toContain('Điều 123');
     const row = rows.find((r: { unit: { label: string } }) => r.unit.label === 'Điều 123');
     expect(row.unit).toMatchObject({ kind: 'article', pageNo: 2, heading: 'Tội giết người' });
     expect(row.unit.snippet).toContain('<mark>giết</mark>');
-    expect(Object.keys(row).sort()).toEqual(ITEM_KEYS);
+    expect(
+      Object.keys(row)
+        .filter((k) => k !== 'termMatch')
+        .sort(),
+    ).toEqual(ITEM_KEYS);
     expect(row.matchedIn).toContain('content');
     expect(row.document.id).toBe(ids.penal);
     expect(res.body).toMatchObject({
       termTotal: 2,
       maxMatched: 2,
-      highlightTerms: ['giet', 'nguoi'],
     });
-    expect(res.body.relaxed).toBeUndefined();
+    // each word with the close spellings found in the index ("viet" is one edit from "giet")
+    expect(res.body.highlightTerms).toEqual(expect.arrayContaining(['giet', 'nguoi']));
+    expect(res.body.relaxed).toBe(true);
   });
 
   it('matches "dieu" against Điều', async () => {
@@ -121,7 +131,8 @@ describe('GET /api/search', () => {
     }
     expect(res.body).toMatchObject({ termTotal: 0, maxMatched: 0, highlightTerms: [], total: 3 });
     const blank = await search({ q: 'của và' }).expect(200);
-    expect(blank.body.total).toBe(3);
+    // words were typed but all are stop words: nothing to search, not a listing
+    expect(blank.body.total).toBe(0);
   });
 
   it('filters by typeId', async () => {
