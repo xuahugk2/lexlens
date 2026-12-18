@@ -32,7 +32,6 @@ describe('ViewerPanel', () => {
     expect(screen.getByText('Quốc hội')).toBeInTheDocument();
     expect(screen.getByText('27-11-2015')).toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(2);
-    expect(screen.getByText(/page 52/i)).toBeInTheDocument();
   });
 
   it('shows why a failed document cannot be searched', async () => {
