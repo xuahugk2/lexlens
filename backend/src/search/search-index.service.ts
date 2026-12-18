@@ -3,6 +3,7 @@ import MiniSearch from 'minisearch';
 import { DocumentsRepository } from '../documents/documents.repository';
 import { IndexingService } from '../indexing/indexing.service';
 import { normalizeForSearch, tokenize } from '../text/normalize';
+import { maxDistance, withinDistance } from './vocabulary';
 
 export type IndexField = 'text' | 'docNumber' | 'summary' | 'issuingBody' | 'signer';
 
@@ -12,6 +13,8 @@ export interface RawHit {
   score: number;
   fields: Set<IndexField>;
   sectionId?: number;
+  /** Indexes of the query groups this unit matched (searchGroups only). */
+  matchedGroups: number[];
 }
 
 interface IndexRecord {
@@ -34,6 +37,8 @@ const BOOST: Record<IndexField, number> = {
   signer: 0.3,
 };
 const BUILD_CHUNK = 25;
+export const MAX_EXPANSIONS = 10;
+const MIN_PREFIX = 3;
 
 @Injectable()
 export class SearchIndexService implements OnApplicationBootstrap {
@@ -45,6 +50,9 @@ export class SearchIndexService implements OnApplicationBootstrap {
     processTerm: (t) => t,
   });
   private readonly recordIds = new Map<number, string[]>();
+  /** Word -> number of units that contain it; used to expand query words. */
+  private readonly vocab = new Map<string, number>();
+  private readonly docWords = new Map<number, Map<string, number>>();
   private resolveReady!: () => void;
   private readonly readyPromise = new Promise<void>((resolve) => (this.resolveReady = resolve));
   ready = false;
@@ -99,6 +107,7 @@ export class SearchIndexService implements OnApplicationBootstrap {
       })),
     ];
     this.index.addAll(records);
+    this.addWords(id, records);
     this.recordIds.set(
       id,
       records.map((r) => r.id),
@@ -110,25 +119,98 @@ export class SearchIndexService implements OnApplicationBootstrap {
       if (this.index.has(rid)) this.index.discard(rid);
     }
     this.recordIds.delete(id);
+    this.dropWords(id);
+  }
+
+  private addWords(id: number, records: IndexRecord[]): void {
+    const counts = new Map<string, number>();
+    for (const r of records) {
+      const unique = new Set(
+        tokenize(`${r.text} ${r.docNumber} ${r.summary} ${r.issuingBody} ${r.signer}`),
+      );
+      for (const w of unique) counts.set(w, (counts.get(w) ?? 0) + 1);
+    }
+    for (const [w, n] of counts) this.vocab.set(w, (this.vocab.get(w) ?? 0) + n);
+    this.docWords.set(id, counts);
+  }
+
+  private dropWords(id: number): void {
+    for (const [w, n] of this.docWords.get(id) ?? []) {
+      const left = (this.vocab.get(w) ?? 0) - n;
+      if (left > 0) this.vocab.set(w, left);
+      else this.vocab.delete(w);
+    }
+    this.docWords.delete(id);
+  }
+
+  /**
+   * The index words a query word stands for: itself, close spellings (nearest first), then longer
+   * words that start with it (most common first); at most 10. Words with digits stay exact.
+   */
+  expand(word: string): string[] {
+    const out: string[] = [];
+    if (this.vocab.has(word)) out.push(word);
+    if (!/\d/.test(word)) {
+      const max = maxDistance(word);
+      const fuzzy: Array<{ w: string; d: number; n: number }> = [];
+      const prefixed: Array<{ w: string; n: number }> = [];
+      for (const [w, n] of this.vocab) {
+        if (w === word) continue;
+        if (max > 0) {
+          const d = withinDistance(word, w, max);
+          if (d !== null) {
+            fuzzy.push({ w, d, n });
+            continue;
+          }
+        }
+        if (word.length >= MIN_PREFIX && w.startsWith(word)) prefixed.push({ w, n });
+      }
+      fuzzy.sort((a, b) => a.d - b.d || b.n - a.n || (a.w < b.w ? -1 : 1));
+      prefixed.sort((a, b) => b.n - a.n || (a.w < b.w ? -1 : 1));
+      for (const f of fuzzy) out.push(f.w);
+      for (const p of prefixed) out.push(p.w);
+    }
+    if (out.length === 0) return [word];
+    return out.slice(0, MAX_EXPANSIONS);
   }
 
   /** All terms are required. Terms must already be normalized. */
   searchTerms(terms: string[]): RawHit[] {
-    if (terms.length === 0) return [];
-    const results = this.index.search(terms.join(' '), {
-      combineWith: 'AND',
-      prefix: false,
-      fuzzy: false,
-      boost: BOOST,
+    return this.searchGroups(
+      terms.map((t) => [t]),
+      'all',
+    );
+  }
+
+  /**
+   * Each group is the index words of one query term. `all`: every group must match; `any`: at
+   * least one. Index words are matched exactly; the expansion was decided by `expand`.
+   */
+  searchGroups(groups: string[][], mode: 'all' | 'any'): RawHit[] {
+    const usable = groups.filter((g) => g.length > 0);
+    if (usable.length === 0 || usable.length !== groups.length) return [];
+    const groupOf = new Map<string, number[]>();
+    groups.forEach((g, i) => {
+      for (const w of g) groupOf.set(w, [...(groupOf.get(w) ?? []), i]);
     });
+    const results = this.index.search(
+      {
+        combineWith: mode === 'all' ? 'AND' : 'OR',
+        queries: groups.map((g) => ({ combineWith: 'OR', queries: g })),
+      },
+      { prefix: false, fuzzy: false, boost: BOOST },
+    );
     return results.map((r) => {
       const fields = new Set<IndexField>();
       for (const f of Object.values(r.match)) f.forEach((x) => fields.add(x as IndexField));
+      const matched = new Set<number>();
+      for (const t of Object.keys(r.match)) for (const g of groupOf.get(t) ?? []) matched.add(g);
       const hit: RawHit = {
         id: String(r.id),
         documentId: r.documentId as number,
         score: r.score,
         fields,
+        matchedGroups: [...matched].sort((a, b) => a - b),
       };
       if (r.sectionId !== null && r.sectionId !== undefined) hit.sectionId = r.sectionId as number;
       return hit;
