@@ -5,6 +5,7 @@ import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { DocumentsController } from './documents.controller';
 import { DocumentsRepository } from './documents.repository';
 import { DocumentsService } from './documents.service';
+import { RevealService } from './reveal.service';
 
 @Global()
 @Module({
@@ -18,7 +19,7 @@ import { DocumentsService } from './documents.service';
     }),
   ],
   controllers: [DocumentsController],
-  providers: [DocumentsRepository, DocumentsService],
+  providers: [DocumentsRepository, DocumentsService, RevealService],
   exports: [DocumentsRepository, DocumentsService],
 })
 export class DocumentsModule {}

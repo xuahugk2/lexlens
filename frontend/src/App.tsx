@@ -11,6 +11,7 @@ import { Banner } from './components/ui/Banner';
 import { useFacets } from './hooks/useFacets';
 import { useHealth } from './hooks/useHealth';
 import { useIndexStatus } from './hooks/useIndexStatus';
+import { useSearch } from './hooks/useSearch';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { ApiRequestError } from './lib/api-error';
 import { parsePageState, toSearchParams, type PageState } from './lib/url-state';
@@ -27,6 +28,8 @@ export function App() {
   const health = useHealth();
   const facets = useFacets();
   useIndexStatus();
+  // same cache entry as the result list: the words to highlight in the PDF
+  const { highlightTerms } = useSearch(state);
 
   const update = useCallback(
     (patch: Partial<PageState>, push = false) => {
@@ -88,6 +91,8 @@ export function App() {
             <ViewerPanel
               docId={state.doc}
               page={state.p}
+              terms={state.q.trim() === '' ? [] : highlightTerms}
+              onPage={(p) => update({ p })}
               onClose={() => closeDoc()}
               onGone={() => closeDoc(false)}
               onEdit={(document) => setForm({ mode: 'edit', document })}

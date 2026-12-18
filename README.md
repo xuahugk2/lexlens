@@ -39,7 +39,7 @@ npm run build
 npm start -w backend
 ```
 
-Open http://127.0.0.1:3000. The backend serves the built frontend, so one command and one port are enough. Choose **Upload document** to add a PDF, type a few words to search, and click a result to see the document's details.
+Open http://127.0.0.1:3000. The backend serves the built frontend, so one command and one port are enough. Choose **Upload document** to add a PDF, type a few words to search, and click a result to open the PDF on that page with your words highlighted. **Next match** and **Previous match** step through every hit in the document, **Open folder** shows the file in Windows Explorer (Windows only), and `Esc` closes the viewer. The address bar keeps the open document, page and query, so a reload brings the viewer back.
 
 ## Development
 

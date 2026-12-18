@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import type { TextItemLite } from '../lib/pdf/types';
+import { fakePdf } from './fake-pdf';
 
 afterEach(() => {
   cleanup();
@@ -34,3 +36,11 @@ if (!window.matchMedia) {
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
 }
+
+// pdf.js does not run in jsdom: every test gets a three-page fake PDF unless it replaces openPdf
+vi.mock('../lib/pdf/open-pdf', () => {
+  const page = (str: string): TextItemLite[] => [{ str, x: 0, y: 100, width: 50, height: 10 }];
+  return {
+    openPdf: vi.fn(async () => fakePdf([page('Điều 1'), page('giết người'), page('giết')])),
+  };
+});
