@@ -82,11 +82,25 @@ describe('buildHighlightRegex', () => {
     expect(Date.now() - t0).toBeLessThan(500);
   });
 
-  it('returns null for no usable terms and ignores terms past the tenth', () => {
+  it('stays fast with 100 terms on a 200 KB page', () => {
+    const page = 'giết người tội phạm '.repeat(10000);
+    const terms = Array.from({ length: 100 }, (_, i) =>
+      i < 4 ? ['giet', 'nguoi', 'toi', 'pham'][i] : `tu${i}`,
+    );
+    const t0 = Date.now();
+    const found = findMatches(page, buildHighlightRegex(terms));
+    expect(found).toHaveLength(40000);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+
+  it('returns null for no usable terms', () => {
     expect(buildHighlightRegex([])).toBeNull();
     expect(buildHighlightRegex(['  ', ''])).toBeNull();
-    const terms = Array.from({ length: 11 }, (_, i) => `w${'abcdefghijk'[i]}`);
-    expect(hits('wk wa', terms)).toEqual(['wa']);
+  });
+
+  it('keeps ten words with their expansions (up to 100 terms) and ignores the 101st', () => {
+    const terms = Array.from({ length: 101 }, (_, i) => `w${String(i).padStart(3, '0')}x`);
+    expect(hits('w099x w100x w000x', terms)).toEqual(['w099x', 'w000x']);
   });
 
   it('matches a phrase across spaces and newlines only', () => {

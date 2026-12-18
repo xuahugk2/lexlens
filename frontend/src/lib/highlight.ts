@@ -19,7 +19,8 @@ export interface Segment {
   matchIndex: number;
 }
 
-const MAX_TERMS = 10;
+// ten query words, each with up to ten close spellings
+const MAX_TERMS = 100;
 const MAX_TERM_LENGTH = 60;
 const MARKS = '[\\u0300-\\u036f]*';
 

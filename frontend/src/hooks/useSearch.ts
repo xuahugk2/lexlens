@@ -6,7 +6,7 @@ import { toApiSearchParams, type PageState } from '../lib/url-state';
 /** Search results, one API page at a time; INDEX_LOADING is retried every second. */
 export function useSearch(state: PageState) {
   const query = useInfiniteQuery({
-    queryKey: ['search', { q: state.q.trim(), typeId: state.typeId }],
+    queryKey: ['search', toApiSearchParams(state, 1)],
     queryFn: ({ pageParam }) =>
       api('GET /api/search', { query: toApiSearchParams(state, pageParam) }),
     initialPageParam: 1,

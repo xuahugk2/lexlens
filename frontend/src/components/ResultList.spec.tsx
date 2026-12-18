@@ -40,7 +40,39 @@ describe('ResultList', () => {
     });
     renderWithProviders(<ResultList state={{ q: 'xư phat' }} onOpen={() => {}} />);
     expect(
-      await screen.findByText("No results for 'xư phat'. Try fewer words or choose All types."),
+      await screen.findByText("No results for 'xư phat'. Try fewer words."),
+    ).toBeInTheDocument();
+  });
+
+  it('says so when the query has no searchable word', async () => {
+    fakeApi({
+      'GET /api/search': {
+        json: searchResponse({
+          items: [],
+          total: 0,
+          totalDocuments: 0,
+          maxMatched: 0,
+          termTotal: 0,
+        }),
+      },
+    });
+    renderWithProviders(<ResultList state={{ q: 'và của' }} onOpen={() => {}} />);
+    expect(
+      await screen.findByText("There are no searchable words in 'và của'. Try other words."),
+    ).toBeInTheDocument();
+  });
+
+  it('suggests clearing a filter when one is active', async () => {
+    fakeApi({
+      'GET /api/search': {
+        json: searchResponse({ items: [], total: 0, totalDocuments: 0, maxMatched: 0 }),
+      },
+    });
+    renderWithProviders(
+      <ResultList state={{ q: 'xư phat', status: 'upcoming' }} onOpen={() => {}} />,
+    );
+    expect(
+      await screen.findByText("No results for 'xư phat'. Try fewer words or clear a filter."),
     ).toBeInTheDocument();
   });
 
@@ -60,7 +92,7 @@ describe('ResultList', () => {
     });
     renderWithProviders(<ResultList state={{ q: '', typeId: 2 }} onOpen={() => {}} />);
     expect(
-      await screen.findByText('No documents of this type. Choose All types or upload one.'),
+      await screen.findByText('No documents match these filters. Clear a filter or upload one.'),
     ).toBeInTheDocument();
   });
 
