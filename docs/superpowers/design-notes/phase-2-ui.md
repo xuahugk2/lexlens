@@ -57,3 +57,7 @@ Each Article row is a two-column grid like a statute's margin: the Article label
 - Changed after review: dropped the idea of a coloured primary accent (it competed with the yellow mark), and moved the type colour from a chip fill to a left bar plus a small swatch beside the type name.
 
 Motion: only the viewer panel sliding in and the dialog opening, both off under reduced motion.
+
+## Viewer (Phase 3)
+
+The PDF sits on the `wash` colour as light sheets with a thin rule and no shadow; the page number hangs under each sheet's right edge, echoing the hanging Article label of the result list. Marks keep the spec's yellow at about half strength so the print stays readable through them (a multiply blend does not work here: pdf.js text spans are transformed and so isolate the blend); the active match adds a 2 px focus-colour outline, so "current" does not depend on colour alone. Pages that are not on screen are plain empty sheets (no spinner per page), so scrolling a 200-page code looks calm. Header: row 1 holds identity on the left and the match counter, previous/next, Open folder and close on the right; row 2 holds the facts, with Edit and Delete at its end. Review against the generic defaults: no cards, no gradients, no icon-in-circle buttons; the counter is plain text ("Match 2 of 7"); buttons are labelled with words.
