@@ -120,6 +120,17 @@ docs/       Design and progress notes
 
 `node scripts/make-perf-corpus.mjs <temp folder> 300 40` writes 300 generated PDFs (40 Articles each) into `<temp folder>/documents/...`. Start a second server on it with `DATA_DIR=<temp>/data STORAGE_DIR=<temp folder> PORT=3100` and press **Rescan storage**. The script refuses to write inside the repository.
 
+## Versioning
+
+LexLens uses `MAJOR.MINOR.PATCH`. The root, `backend` and `frontend` `package.json` always carry the same number.
+
+- **MAJOR:** a change that breaks existing data or needs manual work (a database change that cannot migrate itself, a new place for the PDFs). `0.x` means the app is not declared stable yet; the move to `1.0.0` is decided by the owner.
+- **MINOR:** a new feature that existing data keeps working with. Branches named `feat/...`.
+- **PATCH:** fixes and small tweaks. Branches named `fix/...`.
+- `docs/`, `test/`, `chore/`, `style/`, `refactor/`, `perf/`, `build/`, `ci/` and `revert/` branches leave the number alone.
+
+Each version change gets one line in `docs/PROGRESS.md`. Tags and releases on GitHub are created by the owner.
+
 ## Backups
 
 Back up `data/` and `storage/documents/`. Nothing else is needed.
