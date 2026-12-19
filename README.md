@@ -129,6 +129,10 @@ LexLens uses `MAJOR.MINOR.PATCH`. The root, `backend` and `frontend` `package.js
 - **PATCH:** fixes and small tweaks. Branches named `fix/...`.
 - `docs/`, `test/`, `chore/`, `style/`, `refactor/`, `perf/`, `build/`, `ci/` and `revert/` branches leave the number alone.
 
+The running version is shown at the bottom of the **More** menu and as `version` in `GET /api/health`.
+
+The running version is shown at the bottom of the **More** menu and as `version` in `GET /api/health`.
+
 Each version change gets one line in `docs/PROGRESS.md`. Tags and releases on GitHub are created by the owner.
 
 ## Backups

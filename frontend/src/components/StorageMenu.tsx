@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useHealth } from '../hooks/useHealth';
 import { useRebuild } from '../hooks/useRebuild';
 import { FilterMenu } from './filters/FilterMenu';
 import { Banner } from './ui/Banner';
@@ -37,6 +38,12 @@ function RebuildDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The running version, once the server has answered; nothing when it has not. */
+function VersionLine() {
+  const version = useHealth().data?.version;
+  return version ? <p className="menu-version">Version {version}</p> : null;
+}
+
 /** Rarely used storage actions, kept out of the everyday buttons. */
 export function StorageMenu() {
   const [rebuilding, setRebuilding] = useState(false);
@@ -44,15 +51,18 @@ export function StorageMenu() {
     <>
       <FilterMenu label="More" menuLabel="More actions" align="end">
         {(close) => (
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              setRebuilding(true);
-            }}
-          >
-            Rebuild search index
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setRebuilding(true);
+              }}
+            >
+              Rebuild search index
+            </button>
+            <VersionLine />
+          </>
         )}
       </FilterMenu>
       {rebuilding && <RebuildDialog onClose={() => setRebuilding(false)} />}

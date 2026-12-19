@@ -36,7 +36,7 @@ describe('StorageMenu', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(fake.calls).toHaveLength(0);
+    expect(fake.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
   it('keeps the dialog open with the reason when a rebuild is already running', async () => {
@@ -52,5 +52,25 @@ describe('StorageMenu', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
     expect(await screen.findByText('A rebuild is already running.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('shows the app version as plain text under the actions', async () => {
+    fakeApi({
+      'GET /api/health': {
+        json: { status: 'ok', indexReady: true, maxUploadBytes: 1, version: '0.6.1' },
+      },
+    });
+    renderWithProviders(<StorageMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    const line = await screen.findByText('Version 0.6.1');
+    expect(line.closest('button')).toBeNull();
+  });
+
+  it('leaves the version out when the server cannot be reached', async () => {
+    fakeApi({ 'GET /api/health': { networkError: true } });
+    renderWithProviders(<StorageMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('button', { name: 'Rebuild search index' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/^Version /)).not.toBeInTheDocument());
   });
 });
