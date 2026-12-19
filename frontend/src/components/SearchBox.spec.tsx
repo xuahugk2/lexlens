@@ -53,4 +53,12 @@ describe('SearchBox', () => {
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(onCommit).not.toHaveBeenCalled();
   });
+
+  it('lists the shortcuts in its tooltip', () => {
+    render(<SearchBox value="" onCommit={() => {}} />);
+    expect(screen.getByRole('searchbox')).toHaveAttribute(
+      'title',
+      'Shortcuts: / search, j k results, n N matches, Esc close',
+    );
+  });
 });

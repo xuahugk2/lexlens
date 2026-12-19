@@ -1,3 +1,4 @@
+import { useShortcuts } from '../hooks/useShortcuts';
 import { useSearch } from '../hooks/useSearch';
 import { ApiRequestError } from '../lib/api-error';
 import { relaxedLine, resultsLine } from '../lib/format';
@@ -22,6 +23,39 @@ export function ResultList({
   const q = state.q.trim();
   const browse = q === '';
   const filtered = hasFilter(state);
+
+  // j / k open the next or previous result; the open one is found by document and page
+  useShortcuts({
+    step: (dir) => {
+      const list = document.querySelector('.results-column');
+      if (!list || list.closest('[inert]') || list.hasAttribute('inert')) return;
+      const items = search.items;
+      if (items.length === 0) return;
+      const pageOf = (i: (typeof items)[number]) => i.unit?.pageNo ?? 1;
+      const page = state.p ?? 1;
+      let at = -1;
+      if (state.doc !== undefined) {
+        let best = Infinity;
+        items.forEach((item, i) => {
+          if (item.document.id !== state.doc) return;
+          const gap = Math.abs(pageOf(item) - page);
+          if (gap < best) {
+            best = gap;
+            at = i;
+          }
+        });
+      }
+      const next = at < 0 ? (dir === 1 ? 0 : -1) : at + dir;
+      if (next < 0 || next >= items.length) return;
+      const item = items[next];
+      onOpen(item.document.id, pageOf(item));
+      setTimeout(() => {
+        document
+          .querySelectorAll('.result-list > ul > li')
+          [next]?.scrollIntoView?.({ block: 'nearest' });
+      }, 0);
+    },
+  });
 
   if (search.error) {
     return (
@@ -49,7 +83,11 @@ export function ResultList({
           : filtered
             ? 'No documents match these filters. Clear a filter or upload one.'
             : 'No documents yet. Choose Upload document to add a PDF.';
-    return <p className="list-state">{text}</p>;
+    return (
+      <p className="list-state" role="status">
+        {text}
+      </p>
+    );
   }
 
   const count = browse
@@ -60,7 +98,9 @@ export function ResultList({
 
   return (
     <div className="result-list">
-      <p className="count-line">{count}</p>
+      <p className="count-line" role="status">
+        {count}
+      </p>
       {search.relaxed && (
         <p className="note-line">{relaxedLine(search.maxMatched, search.termTotal)}</p>
       )}

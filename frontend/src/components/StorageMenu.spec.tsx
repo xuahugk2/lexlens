@@ -1,0 +1,56 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeApi } from '../test-support/fake-api';
+import { IDLE } from '../test-support/fixtures';
+import { renderWithProviders } from '../test-support/render';
+import { StorageMenu } from './StorageMenu';
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('StorageMenu', () => {
+  it('asks before rebuilding, then starts the rebuild', async () => {
+    const fake = fakeApi({
+      'POST /api/index/rebuild': { status: 202, json: { pending: 3, rebuilding: true } },
+      'GET /api/index/status': { json: IDLE },
+    });
+    renderWithProviders(<StorageMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
+    const dialog = screen.getByRole('dialog', { name: 'Rebuild search index' });
+    expect(dialog).toHaveTextContent('re-reads every PDF');
+    expect(fake.calls.some((c) => c.url.pathname === '/api/index/rebuild')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
+    await waitFor(() =>
+      expect(
+        fake.calls.some((c) => c.url.pathname === '/api/index/rebuild' && c.method === 'POST'),
+      ).toBe(true),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('does nothing when cancelled', async () => {
+    const fake = fakeApi({});
+    renderWithProviders(<StorageMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('keeps the dialog open with the reason when a rebuild is already running', async () => {
+    fakeApi({
+      'POST /api/index/rebuild': {
+        status: 409,
+        json: { status: 409, code: 'INDEX_BUSY', message: 'A rebuild is already running.' },
+      },
+    });
+    renderWithProviders(<StorageMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild search index' }));
+    expect(await screen.findByText('A rebuild is already running.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});

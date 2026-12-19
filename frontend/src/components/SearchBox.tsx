@@ -32,6 +32,7 @@ export function SearchBox({ value, onCommit }: { value: string; onCommit: (q: st
       type="search"
       className="search-box"
       aria-label="Search documents"
+      title="Shortcuts: / search, j k results, n N matches, Esc close"
       placeholder="Search by a few words, a number or an Article"
       autoFocus
       autoComplete="off"

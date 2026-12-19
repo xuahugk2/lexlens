@@ -164,4 +164,22 @@ describe('ResultList', () => {
     expect(screen.queryByRole('button', { name: /Điều 1\b/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Điều 2/ })).toBeInTheDocument();
   });
+
+  it('announces the result count politely to screen readers', async () => {
+    fakeApi({
+      'GET /api/search': { json: searchResponse({ items: [unitItem(1)], total: 1 }) },
+    });
+    renderWithProviders(<ResultList state={{ q: 'giet' }} onOpen={() => {}} />);
+    expect(await screen.findByRole('status')).toHaveTextContent('1 result in 1 document');
+  });
+
+  it('announces an empty result too', async () => {
+    fakeApi({
+      'GET /api/search': {
+        json: searchResponse({ items: [], total: 0, totalDocuments: 0, maxMatched: 0 }),
+      },
+    });
+    renderWithProviders(<ResultList state={{ q: 'giet' }} onOpen={() => {}} />);
+    expect(await screen.findByRole('status')).toHaveTextContent("No results for 'giet'");
+  });
 });
