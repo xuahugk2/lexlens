@@ -43,6 +43,7 @@ export interface HealthResponse {
   status: 'ok';
   indexReady: boolean; // false while the search index is being built at startup
   maxUploadBytes: number;
+  version: string; // MAJOR.MINOR.PATCH of the running app
 }
 
 export interface DocumentTypeDto {

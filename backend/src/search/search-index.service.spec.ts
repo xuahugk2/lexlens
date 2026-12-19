@@ -133,6 +133,7 @@ describe('SearchIndexService readiness', () => {
       status: 'ok',
       indexReady: false,
       maxUploadBytes: 5,
+      version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
     });
   });
 });

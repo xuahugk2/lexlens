@@ -312,6 +312,13 @@ mark {
   margin-left: auto;
   color: var(--muted);
 }
+.menu-version {
+  margin: 4px 0 0;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
 .menu-end {
   left: auto;
   right: 0;

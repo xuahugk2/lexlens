@@ -84,16 +84,17 @@ Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanRespons
 
 ## Version history
 
-| Version | PR  | Change                                       |
-| ------- | --- | -------------------------------------------- |
-| 0.1.0   | #1  | Phase 1a, foundation                         |
-| 0.2.0   | #2  | Phase 1b, documents backend                  |
-| 0.3.0   | #3  | Phase 2, frontend foundation                 |
-| 0.4.0   | #4  | Phase 3, viewer, highlight, open folder      |
-| 0.4.1   | #5  | Fix: Open folder                             |
-| 0.5.0   | #6  | Phase 4, search tuning and filters           |
-| 0.6.0   | #7  | Phase 5, rescan, suggestion, polish          |
-| 0.6.1   | #8  | Fix: tests on Windows and with the real PDFs |
+| Version | PR  | Change                                                                 |
+| ------- | --- | ---------------------------------------------------------------------- |
+| 0.1.0   | #1  | Phase 1a, foundation                                                   |
+| 0.2.0   | #2  | Phase 1b, documents backend                                            |
+| 0.3.0   | #3  | Phase 2, frontend foundation                                           |
+| 0.4.0   | #4  | Phase 3, viewer, highlight, open folder                                |
+| 0.4.1   | #5  | Fix: Open folder                                                       |
+| 0.5.0   | #6  | Phase 4, search tuning and filters                                     |
+| 0.6.0   | #7  | Phase 5, rescan, suggestion, polish                                    |
+| 0.6.1   | #8  | Fix: tests on Windows and with the real PDFs                           |
+| 0.7.0   | #10 | The running version is shown in the More menu and in `GET /api/health` |
 
 The rules are in the README ("Versioning"). The first four rows were numbered afterwards; their branch types were assumed to be `feat`.
 
