@@ -35,7 +35,11 @@ function checkArticles(t: TestApp, id: number, total: number) {
   expect(sections.filter((s) => s.kind === 'page')).toHaveLength(0);
   for (const s of sections) {
     expect(s.text.trim().length).toBeGreaterThan(0);
-    expect(s.text).not.toMatch(/^\s*(-\s*)?\d{1,4}(\s*-)?\s*$/m);
+    // a bare 2 or 3 on its own line is the superscript of m² / m³, which the PDF stores apart
+    const stray = s.text
+      .split('\n')
+      .filter((l) => /^\s*(-\s*)?\d{1,4}(\s*-)?\s*$/.test(l) && !/^\s*[23]\s*$/.test(l));
+    expect(stray).toEqual([]);
   }
   return sections;
 }

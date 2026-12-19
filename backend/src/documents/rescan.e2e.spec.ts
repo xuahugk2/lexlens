@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPdf } from '../test-support/pdf-builder';
 import { TestApp, client, createTestApp } from '../test-support/test-app';
@@ -103,7 +103,9 @@ Từ khóa xyloph.`,
     put('luat', 'BAO CAO.pdf', await buildPdf([`${LONG} ba`]));
     const res = await rescan().expect(200);
     const nums = res.body.added.map((d: { docNumber: string }) => d.docNumber);
-    expect(new Set(nums).size).toBe(3);
+    // Windows and macOS treat "bao cao.pdf" and "BAO CAO.pdf" as one file
+    expect(new Set(nums).size).toBe(readdirSync(join(root, 'luat')).length);
+    expect(new Set(nums).size).toBeGreaterThanOrEqual(2);
   });
 
   it('adds a corrupt PDF which then ends failed', async () => {
