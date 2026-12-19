@@ -76,7 +76,7 @@ function pageToText(items: unknown[]): string {
     .join('\n');
 }
 
-export async function extractPages(data: Buffer): Promise<string[]> {
+export async function extractPages(data: Buffer, maxPages = Infinity): Promise<string[]> {
   let doc: PdfDocument;
   try {
     doc = await pdfjs.getDocument({
@@ -94,7 +94,7 @@ export async function extractPages(data: Buffer): Promise<string[]> {
   }
   try {
     const pages: string[] = [];
-    for (let n = 1; n <= doc.numPages; n++) {
+    for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
       pages.push(pageToText(content.items));
@@ -114,4 +114,9 @@ export function isTextless(pages: string[]): boolean {
   if (pages.length === 0) return true;
   const total = pages.reduce((sum, p) => sum + p.length, 0);
   return total / pages.length < AVERAGE_CHARS_THRESHOLD;
+}
+
+/** NFC text of page 1 only (empty for a document without pages); throws `PdfReadError`. */
+export async function extractFirstPage(data: Buffer): Promise<string> {
+  return (await extractPages(data, 1))[0] ?? '';
 }
