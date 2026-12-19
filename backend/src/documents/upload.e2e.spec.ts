@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { IndexingService } from '../indexing/indexing.service';
 import { SearchIndexService } from '../search/search-index.service';
 import { buildPdf } from '../test-support/pdf-builder';
@@ -159,7 +159,7 @@ describe('POST /api/documents', () => {
       const res = await upload(t.app, pdf, { ...FIELDS, typeId: '1' }, { filename }).expect(201);
       const stored = filesUnder(t.config.storageDir);
       expect(stored).toHaveLength(1);
-      expect(stored[0].startsWith(join(t.config.storageDir, 'documents') + '/')).toBe(true);
+      expect(stored[0].startsWith(join(t.config.storageDir, 'documents') + sep)).toBe(true);
       expect(stored[0]).toMatch(/luat[\\/]\d+_[a-z0-9-]+\.pdf$/);
       expect(res.body.id).toBeGreaterThan(0);
     },
