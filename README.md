@@ -7,13 +7,16 @@ It runs on your own computer and only listens on `127.0.0.1`.
 
 - Node.js 20.12 or newer
 - No database server: data is one SQLite file
+- **Open folder** only works on Windows (it starts Explorer); everything else works on any system
 
 ## Setup
 
 ```bash
-npm install
-cp .env.example .env
+npm ci
+cp .env.example .env      # Windows (cmd): copy .env.example .env
 ```
+
+`.env` is optional: without it every variable below has its default.
 
 ## Environment variables
 
@@ -49,6 +52,17 @@ Open http://127.0.0.1:3000. The backend serves the built frontend, so one comman
 - If no Article has every word, the best matches are shown with how many words they match ("3 of 4").
 - The chips under the search box filter by type, issuing body, issued date (DD-MM-YYYY) and status; the sort menu switches between relevance and newest issued. All of it is kept in the address bar.
 
+### Keyboard shortcuts
+
+| Key             | Does                                                |
+| --------------- | --------------------------------------------------- |
+| `/`             | Focus the search box and select its text            |
+| `j` / `k`       | Open the next / previous result                     |
+| `n` / `Shift+n` | Next / previous match in the open document          |
+| `Esc`           | Close the open document (or a menu or dialog first) |
+
+Shortcuts are ignored while you type in a field, with Ctrl, Alt or Meta held, and while a dialog or menu is open.
+
 ## Development
 
 ```bash
@@ -59,7 +73,13 @@ Backend: http://127.0.0.1:3000 (API docs at `/api/docs`). Frontend: http://127.0
 
 ## Adding documents
 
-The upload endpoint is `POST /api/documents` (multipart: `file` plus the fields of `DocumentInput`). Indexing runs in the background; `GET /api/index/status` shows how many documents are still pending. A PDF with no text layer is stored with status `need_ocr` (OCR is not part of the app). Search with `GET /api/search?q=...`; try it in the Swagger UI at `/api/docs`.
+**One at a time:** choose **Upload document**, pick the PDF, and the form is filled from the first page (number, type, issuing body, dates, signer, summary). Check each field, fix what is wrong, then save. A field you typed yourself is never overwritten. If the same PDF is already stored, the form says so and links to it.
+
+**Many at once:** copy the PDFs into the folder of their type under `storage/documents/` (`luat`, `nghi-dinh`, `thong-tu`, `nghi-quyet`, `quyet-dinh`, `khac`), then press **Rescan storage** in the top bar. Each new file is added with placeholder details and the badge **Needs metadata**; open it, choose **Edit**, and use **Apply suggestions from the PDF** or type the details. Rescan never deletes anything: files already stored are skipped, folders that match no type are reported, and rows whose file has disappeared are listed ("The PDF is no longer on disk").
+
+**Rebuild the search index:** **More** (top bar) then **Rebuild search index** re-reads every PDF and rebuilds the Article index. Use it after a version update or if results look stale. Search keeps working while it runs (a banner says so); starting a second rebuild or a rescan during one is refused.
+
+Indexing runs in the background; `GET /api/index/status` shows how many documents are pending. A PDF with no text layer is stored with status `need_ocr` (OCR is not part of the app). The API is documented in the Swagger UI at `/api/docs`.
 
 ## Tests
 
@@ -87,6 +107,18 @@ storage/documents/<folder>/   PDF files (luat, nghi-dinh, thong-tu, quyet-dinh, 
 data/       SQLite data file (git-ignored)
 docs/       Design and progress notes
 ```
+
+## Troubleshooting
+
+- **Port already in use:** another program owns port 3000. Set `PORT` in `.env` (for example `3001`) and start again.
+- **A document says "Not searchable yet":** the PDF has no text layer (a scan). It is stored and shows up by its details, but its content cannot be searched.
+- **`FILE_MISSING` or "The PDF file is missing from storage":** the file was moved or deleted outside the app. Put it back in `storage/documents/<type folder>/` under the same name, or delete the document and upload it again. Rescan lists such rows ("The PDF is no longer on disk for these documents").
+- **Results look out of date after copying files by hand:** press **Rescan storage**; if it still looks wrong use **Rebuild search index**.
+- **Open folder does nothing:** it only works on Windows, on the same computer that runs the server.
+
+## Performance check (optional)
+
+`node scripts/make-perf-corpus.mjs <temp folder> 300 40` writes 300 generated PDFs (40 Articles each) into `<temp folder>/documents/...`. Start a second server on it with `DATA_DIR=<temp>/data STORAGE_DIR=<temp folder> PORT=3100` and press **Rescan storage**. The script refuses to write inside the repository.
 
 ## Backups
 

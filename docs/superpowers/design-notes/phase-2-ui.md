@@ -69,3 +69,12 @@ The PDF sits on the `wash` colour as light sheets with a thin rule and no shadow
 - Issuing body menu has a search box that ignores accents; issued date is two DD-MM-YYYY fields with an Apply button and inline errors ("Use DD-MM-YYYY, for example 31-01-2020."); status is Any / In force / Upcoming.
 - Rejected generic defaults: no icons in chips, no coloured dots except the existing type swatch, no counts on chips, no motion.
 - Critique from real screenshots (1280 and 390 px, light and dark): no horizontal overflow, menus stay inside the viewport, active chips are distinguishable by border alone in both themes.
+
+## Storage and shortcuts (Phase 5)
+
+- **Rescan storage** is a top-bar button next to Upload, because the design lists it there; it opens a dialog that starts scanning at once, so there is no separate confirm step for a safe, read-mostly action. The result is a plain sentence ("3 documents added. 12 already indexed.") followed by thin-ruled lists: added documents (each a button that opens the document), folders with no type, and rows whose PDF is gone. No icons, no counters in coloured circles.
+- **Rebuild search index** is deliberately quiet: a "More" menu at the far right of the top bar, then a confirmation that says what it does and that searching keeps working. It is slow and rarely needed, so it must not sit beside the everyday buttons.
+- While a rebuild runs, a banner under the top bar says "Rebuilding search index…" (the same banner style as "Search index is loading"); it disappears when polling sees the rebuild finish.
+- Generic defaults rejected: success toasts, spinner animations, an "all done" illustration, coloured status pills in the dialog.
+- **Suggestions in the form:** one quiet line under the file field ("Filled from the first page. Check each field before saving."), not a toast and not a coloured banner; filled fields look exactly like typed ones, because the user must read and own every value. An already-stored PDF shows the same kind of line with a link and the upload button is disabled. For a document flagged "Needs metadata", a secondary "Apply suggestions from the PDF" button sits above the fields.
+- Shortcuts are single keys with no on-screen chrome: `/` focuses and selects the search box, `j`/`k` open the next or previous result, `n`/`Shift+n` step through matches in the open document, `Esc` closes the viewer. They stay silent while typing, with Ctrl/Alt/Meta, and while a dialog or menu is open. The only hint is the search box tooltip, so the screen stays free of cheat-sheet clutter.
