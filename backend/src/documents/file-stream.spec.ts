@@ -34,7 +34,9 @@ describe('GET /api/documents/:id/file', () => {
   it('sends the whole file inline as application/pdf', async () => {
     const res = await binary(t, id).expect(200);
     expect(res.headers['content-type']).toMatch(/^application\/pdf/);
-    expect(res.headers['content-disposition']).toMatch(/^inline; filename="[^"]+"$/);
+    expect(res.headers['content-disposition']).toMatch(
+      /^inline; filename="[^"]+"; filename\*=UTF-8''[^ ]+$/,
+    );
     expect(res.headers['accept-ranges']).toBe('bytes');
     expect(res.headers['content-length']).toBe(String(bytes.length));
     expect(res.body).toEqual(bytes);

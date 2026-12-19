@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import type { IndexStatusResponse } from '@shared/contracts';
+import { AppError } from '../common/app-error';
 import { readFile } from 'node:fs/promises';
 import { DocumentsRepository } from '../documents/documents.repository';
 import { StorageService } from '../storage/storage.service';
@@ -13,6 +14,9 @@ export class IndexingService implements OnApplicationBootstrap, OnModuleDestroy 
   private running: number | null = null;
   private runningCancelled = false;
   private looping = false;
+  private rebuilding = false;
+  private rebuildErrors = 0;
+  private lastRebuildError: string | undefined;
   private idleWaiters: (() => void)[] = [];
   private onIndexed: (documentId: number) => void = () => undefined;
 
@@ -50,7 +54,29 @@ export class IndexingService implements OnApplicationBootstrap, OnModuleDestroy 
   }
 
   status(): IndexStatusResponse {
-    return { pending: this.repo.countPending(), rebuilding: false };
+    const out: IndexStatusResponse = {
+      pending: this.repo.countPending(),
+      rebuilding: this.rebuilding,
+    };
+    if (this.lastRebuildError) out.lastRebuildError = this.lastRebuildError;
+    return out;
+  }
+
+  /**
+   * Re-extracts every PDF and rebuilds its units. Documents are replaced one at a time, so
+   * search keeps answering from the old units until each document's new ones are ready.
+   */
+  rebuild(): IndexStatusResponse {
+    if (this.rebuilding) {
+      throw new AppError(409, 'INDEX_BUSY', 'A rebuild is already running.');
+    }
+    this.rebuilding = true;
+    this.rebuildErrors = 0;
+    this.lastRebuildError = undefined;
+    const ids = this.repo.markAllPending();
+    if (ids.length === 0) this.rebuilding = false;
+    for (const id of ids) this.enqueue(id);
+    return this.status();
   }
 
   idle(): Promise<void> {
@@ -71,11 +97,18 @@ export class IndexingService implements OnApplicationBootstrap, OnModuleDestroy 
         } catch (e) {
           this.logger.error(e instanceof Error ? (e.stack ?? e.message) : String(e));
           this.markFailed(id, 'Indexing failed.');
+          this.rebuildErrors++;
         }
         this.running = null;
       }
     } finally {
       this.looping = false;
+      if (this.rebuilding) {
+        this.rebuilding = false;
+        if (this.rebuildErrors > 0) {
+          this.lastRebuildError = `${this.rebuildErrors} document(s) could not be re-indexed. See the server log.`;
+        }
+      }
       const waiters = this.idleWaiters;
       this.idleWaiters = [];
       waiters.forEach((w) => w());

@@ -17,13 +17,27 @@ import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { pipeline } from 'node:stream';
 import { createReadStream } from 'node:fs';
-import type { DocumentDto } from '@shared/contracts';
+import type {
+  DocumentDto,
+  MetadataSuggestion,
+  RescanResponse,
+  SuggestionResponse,
+} from '@shared/contracts';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { parseByteRange } from './byte-range';
 import { DocumentInputDto } from './dto/document-input.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
-import { DocumentsService, UploadedPdf } from './documents.service';
+import { DocumentsService } from './documents.service';
+import type { UploadedPdf } from './pdf-upload';
+import { RescanService } from './rescan.service';
 import { RevealService } from './reveal.service';
+import { SuggestionService } from './suggestion.service';
+
+/** ASCII fallback plus the UTF-8 name, because header values cannot hold letters like "ậ". */
+function contentDisposition(fileName: string): string {
+  const fallback = fileName.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  return `inline; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
 
 @ApiTags('documents')
 @Controller('documents')
@@ -31,6 +45,8 @@ export class DocumentsController {
   constructor(
     private readonly documents: DocumentsService,
     private readonly reveal: RevealService,
+    private readonly suggestions: SuggestionService,
+    private readonly rescanService: RescanService,
   ) {}
 
   @Post()
@@ -41,6 +57,25 @@ export class DocumentsController {
     @UploadedFile() file: UploadedPdf | undefined,
   ): Promise<DocumentDto> {
     return this.documents.create(body, file);
+  }
+
+  @Post('rescan')
+  @HttpCode(200)
+  rescan(): Promise<RescanResponse> {
+    return this.rescanService.run();
+  }
+
+  @Post('suggestion')
+  @HttpCode(200)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  suggestion(@UploadedFile() file: UploadedPdf | undefined): Promise<SuggestionResponse> {
+    return this.suggestions.forUpload(file);
+  }
+
+  @Get(':id/metadata-suggestion')
+  metadataSuggestion(@Param('id', new ParseIdPipe()) id: number): Promise<MetadataSuggestion> {
+    return this.suggestions.forDocument(id);
   }
 
   @Get(':id')
@@ -77,7 +112,7 @@ export class DocumentsController {
     const info = await this.documents.fileInfo(id);
     const parsed = parseByteRange(range, info.size);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${info.fileName}"`);
+    res.setHeader('Content-Disposition', contentDisposition(info.fileName));
     res.setHeader('Accept-Ranges', 'bytes');
     if (parsed === 'unsatisfiable') {
       res.status(416).setHeader('Content-Range', `bytes */${info.size}`);

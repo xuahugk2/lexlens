@@ -10,14 +10,9 @@ import { toDocumentDto } from './document.mapper';
 import { DocumentsRepository } from './documents.repository';
 import type { DocumentInputDto } from './dto/document-input.dto';
 import type { UpdateDocumentDto } from './dto/update-document.dto';
+import { assertPdfUpload, type UploadedPdf } from './pdf-upload';
 
-export interface UploadedPdf {
-  originalname: string;
-  mimetype: string;
-  buffer: Buffer;
-}
-
-const PDF_MAGIC = Buffer.from('%PDF-');
+export type { UploadedPdf };
 
 @Injectable()
 export class DocumentsService {
@@ -35,16 +30,7 @@ export class DocumentsService {
   }
 
   async create(input: DocumentInputDto, file: UploadedPdf | undefined): Promise<DocumentDto> {
-    if (!file) {
-      throw new AppError(400, 'VALIDATION_FAILED', 'Some fields are invalid.', [
-        { field: 'file', message: 'A PDF file is required.' },
-      ]);
-    }
-    const looksLikePdf =
-      /\.pdf$/i.test(file.originalname) &&
-      file.mimetype === 'application/pdf' &&
-      file.buffer.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC);
-    if (!looksLikePdf) throw new AppError(415, 'NOT_A_PDF', 'The file is not a PDF.');
+    assertPdfUpload(file);
 
     const type = this.repo.typeById(input.typeId);
     if (!type) {
