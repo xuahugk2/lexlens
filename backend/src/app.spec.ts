@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -24,7 +24,18 @@ describe('app', () => {
 
   it('health answers with the contract shape', async () => {
     const res = await get('/api/health').expect(200);
-    expect(res.body).toEqual({ status: 'ok', indexReady: true, maxUploadBytes: 52428800 });
+    expect(res.body).toEqual({
+      status: 'ok',
+      indexReady: true,
+      maxUploadBytes: 52428800,
+      version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
+    });
+  });
+
+  it('reports the version written in backend/package.json', async () => {
+    const { version } = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
+    const res = await get('/api/health').expect(200);
+    expect(res.body.version).toBe(version);
   });
 
   it.each(['127.0.0.1:3000', 'LOCALHOST:3000'])('accepts host %s', async (host) => {
