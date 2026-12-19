@@ -1,4 +1,10 @@
-import type { ApiEndpoints, ApiError, DocumentDto, DocumentInput } from '@shared/contracts';
+import type {
+  ApiEndpoints,
+  ApiError,
+  DocumentDto,
+  DocumentInput,
+  SuggestionResponse,
+} from '@shared/contracts';
 import { ApiRequestError } from './api-error';
 
 /** Endpoints that are not plain JSON: streamed PDF and the two multipart uploads. */
@@ -97,6 +103,13 @@ export function uploadDocument(input: DocumentInput, file: File): Promise<Docume
   if (input.signer) form.set('signer', input.signer);
   form.set('file', file);
   return send<DocumentDto>('/api/documents', { method: 'POST', body: form });
+}
+
+/** Asks the server to read the first page of a PDF the user just picked. Nothing is stored. */
+export function suggestForFile(file: File): Promise<SuggestionResponse> {
+  const form = new FormData();
+  form.set('file', file);
+  return send<SuggestionResponse>('/api/documents/suggestion', { method: 'POST', body: form });
 }
 
 export function fileUrl(id: number): string {
