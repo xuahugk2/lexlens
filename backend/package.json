@@ -1,6 +1,6 @@
 {
   "name": "lexlens-backend",
-  "version": "0.1.0",
+  "version": "0.6.1",
   "private": true,
   "dependencies": {
     "@nestjs/common": "^11.2.12",

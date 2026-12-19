@@ -82,6 +82,21 @@ Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanRespons
 - Earlier note: `highlightTerms` now contains fuzzy or expanded words and quoted phrases (one entry with spaces); `lib/highlight.ts` (`buildHighlightRegex`) already handles both, and the match counter in the viewer uses the same function.
 - Real PDFs in `test-data/` (never committed) to confirm the splitting on the originals.
 
+## Version history
+
+| Version | PR  | Change                                       |
+| ------- | --- | -------------------------------------------- |
+| 0.1.0   | #1  | Phase 1a, foundation                         |
+| 0.2.0   | #2  | Phase 1b, documents backend                  |
+| 0.3.0   | #3  | Phase 2, frontend foundation                 |
+| 0.4.0   | #4  | Phase 3, viewer, highlight, open folder      |
+| 0.4.1   | #5  | Fix: Open folder                             |
+| 0.5.0   | #6  | Phase 4, search tuning and filters           |
+| 0.6.0   | #7  | Phase 5, rescan, suggestion, polish          |
+| 0.6.1   | #8  | Fix: tests on Windows and with the real PDFs |
+
+The rules are in the README ("Versioning"). The first four rows were numbered afterwards; their branch types were assumed to be `feat`.
+
 ## Phase history
 
 - 1a Foundation: done (merged)
@@ -89,4 +104,4 @@ Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanRespons
 - 2 Frontend foundation: done (merged)
 - 3 Viewer, highlight, open folder: done (merged, plus fix for Open folder)
 - 4 Search tuning and filters: done (merged)
-- 5 Rescan, suggestion, polish: done, awaiting approval
+- 5 Rescan, suggestion, polish: done (merged, plus fix for tests on Windows)
