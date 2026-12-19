@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { DeleteDialog } from './components/DeleteDialog';
 import { DocumentForm } from './components/DocumentForm';
+import { RescanDialog } from './components/RescanDialog';
 import { ResultList } from './components/ResultList';
 import { ViewerPanel } from './components/ViewerPanel';
 import { TopBar } from './components/TopBar';
@@ -12,6 +13,7 @@ import { useFacets } from './hooks/useFacets';
 import { useHealth } from './hooks/useHealth';
 import { useIndexStatus } from './hooks/useIndexStatus';
 import { useSearch } from './hooks/useSearch';
+import { useShortcuts } from './hooks/useShortcuts';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { ApiRequestError } from './lib/api-error';
 import { parsePageState, toSearchParams, type PageState } from './lib/url-state';
@@ -23,11 +25,12 @@ export function App() {
     { mode: 'upload' } | { mode: 'edit'; document: DocumentDto } | null
   >(null);
   const [deleting, setDeleting] = useState<DocumentDto | null>(null);
+  const [rescanning, setRescanning] = useState(false);
   const phoneOverlay = useMediaQuery('(max-width: 1023px)');
   const opener = useRef<HTMLElement | null>(null);
   const health = useHealth();
   const facets = useFacets();
-  useIndexStatus();
+  const indexStatus = useIndexStatus();
   // same cache entry as the result list: the words to highlight in the PDF
   const { highlightTerms } = useSearch(state);
 
@@ -60,6 +63,13 @@ export function App() {
     },
     [update],
   );
+  useShortcuts({
+    focusSearch: () => {
+      const box = document.querySelector<HTMLInputElement>('.search-box');
+      box?.focus();
+      box?.select();
+    },
+  });
   const behindOverlay = phoneOverlay && state.doc !== undefined;
 
   const unreachable =
@@ -72,9 +82,11 @@ export function App() {
         q={state.q}
         onSearch={onSearch}
         onUpload={() => setForm({ mode: 'upload' })}
+        onRescan={() => setRescanning(true)}
       />
       {unreachable && <Banner tone="danger">{unreachable}</Banner>}
       {health.data && !health.data.indexReady && <Banner>Search index is loading</Banner>}
+      {indexStatus.data?.rebuilding && <Banner>Rebuilding search index…</Banner>}
       <FilterRow state={state} facets={facets.data} inert={behindOverlay} onChange={update} />
       <main className="workspace">
         <section className="results-column" aria-label="Results" inert={behindOverlay}>
@@ -95,6 +107,12 @@ export function App() {
           </div>
         )}
       </main>
+      {rescanning && (
+        <RescanDialog
+          onClose={() => setRescanning(false)}
+          onOpenDocument={(id) => update({ doc: id, p: undefined }, true)}
+        />
+      )}
       {deleting && (
         <DeleteDialog
           document={deleting}

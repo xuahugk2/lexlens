@@ -108,7 +108,8 @@ describe('DocumentForm (upload)', () => {
     await fillValid(user);
     await user.click(uploadButton());
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(created));
-    const form = fake.calls.find((c) => c.method === 'POST')!.body as FormData;
+    const form = fake.calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/documents')!
+      .body as FormData;
     expect(form.get('issuedDate')).toBe('2026-03-07');
     expect(form.get('docNumber')).toBe('12/2026/QH15');
     expect(form.get('typeId')).toBe('1');
@@ -356,7 +357,12 @@ describe('DocumentForm (file choice and closing)', () => {
     await user.click(uploadButton());
     await waitFor(() => expect(fake.count('POST /api/documents')).toBe(1));
     expect(
-      ((fake.calls.find((c) => c.method === 'POST')!.body as FormData).get('file') as File).name,
+      (
+        (
+          fake.calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/documents')!
+            .body as FormData
+        ).get('file') as File
+      ).name,
     ).toBe('b.pdf');
   });
 

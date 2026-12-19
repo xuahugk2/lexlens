@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDocument } from '../hooks/useDocument';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useEscapeToClose } from '../hooks/useEscapeToClose';
+import { useShortcuts } from '../hooks/useShortcuts';
 import { usePageTexts } from '../hooks/usePageTexts';
 import { usePdfSource } from '../hooks/usePdfSource';
 import { useReveal } from '../hooks/useReveal';
@@ -158,6 +159,9 @@ function ViewerContent({
     setPick({ index: next, key: termKey });
     onPage?.(index.matches[next].page);
   };
+
+  // n / Shift+n: only when the match counter is showing a ready list
+  useShortcuts({ match: (dir) => matchState.kind === 'ready' && go(dir) });
 
   const pdfMessage =
     pdfError?.reason === 'missing'

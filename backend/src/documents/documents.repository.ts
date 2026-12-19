@@ -158,6 +158,12 @@ export class DocumentsRepository {
       .run(r.status, r.error, r.pageCount, id);
   }
 
+  /** Marks every document pending (re-extraction wanted) and returns their ids. */
+  markAllPending(): number[] {
+    this.db.prepare(`UPDATE documents SET index_status = 'pending'`).run();
+    return this.listPendingIds();
+  }
+
   listPendingIds(): number[] {
     return (
       this.db

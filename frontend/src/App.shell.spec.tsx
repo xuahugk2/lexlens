@@ -61,6 +61,18 @@ describe('App shell', () => {
     expect(sent.some((p) => p.get('sort') === 'issued_desc')).toBe(true);
   });
 
+  it('shows a banner while the index rebuilds and has a Rescan storage button', async () => {
+    fakeApi({
+      'GET /api/health': health(),
+      'GET /api/facets': { json: facets() },
+      'GET /api/search': { json: searchResponse() },
+      'GET /api/index/status': { json: { pending: 2, rebuilding: true } },
+    });
+    mount('/');
+    expect(await screen.findByText('Rebuilding search index…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rescan storage' })).toBeInTheDocument();
+  });
+
   it('writes the typed query to the URL', async () => {
     fakeApi({
       'GET /api/health': health(),

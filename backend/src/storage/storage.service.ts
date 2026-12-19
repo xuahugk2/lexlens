@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { slugify } from '../text/slugify';
@@ -55,5 +55,31 @@ export class StorageService {
 
   async size(rel: string): Promise<number> {
     return (await stat(this.resolve(rel))).size;
+  }
+
+  /**
+   * Sub-folders of storage/documents with the plain `.pdf` files directly inside them.
+   * Symbolic links are skipped, and nothing deeper than one level is read.
+   */
+  async listTypeFolders(): Promise<{ folder: string; files: string[] }[]> {
+    let entries;
+    try {
+      entries = await readdir(this.documentsRoot, { withFileTypes: true });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw e;
+    }
+    const out: { folder: string; files: string[] }[] = [];
+    for (const dir of entries
+      .filter((e) => e.isDirectory())
+      .sort((a, b) => a.name.localeCompare(b.name))) {
+      const inside = await readdir(resolve(this.documentsRoot, dir.name), { withFileTypes: true });
+      const files = inside
+        .filter((f) => f.isFile() && /\.pdf$/i.test(f.name))
+        .map((f) => f.name)
+        .sort();
+      out.push({ folder: dir.name, files });
+    }
+    return out;
   }
 }

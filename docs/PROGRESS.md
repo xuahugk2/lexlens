@@ -2,7 +2,7 @@
 
 ## Current state
 
-Last completed phase: **4 Search tuning and filters**.
+Last completed phase: **5 Rescan, suggestion, polish**.
 
 - Run: `npm run build`, then `npm start -w backend` and open http://127.0.0.1:3000
 - Install: `npm install`, then copy `.env.example` to `.env`
@@ -13,7 +13,7 @@ Last completed phase: **4 Search tuning and filters**.
 
 ## What exists now
 
-- Endpoints: `GET /api/health`, Swagger UI at `GET /api/docs`, `POST /api/documents`, `GET|PATCH|DELETE /api/documents/:id`, `GET /api/documents/:id/file` (Range supported), `POST /api/documents/:id/reveal` (204; Windows only, 501 `REVEAL_UNSUPPORTED` elsewhere), `GET /api/index/status`, `GET /api/search`, `GET /api/facets`
+- Endpoints: `GET /api/health`, Swagger UI at `GET /api/docs`, `POST /api/documents`, `GET|PATCH|DELETE /api/documents/:id`, `GET /api/documents/:id/file` (Range supported), `POST /api/documents/:id/reveal` (204; Windows only, 501 `REVEAL_UNSUPPORTED` elsewhere), `GET /api/index/status`, `GET /api/search`, `GET /api/facets`, `POST /api/documents/suggestion`, `GET /api/documents/:id/metadata-suggestion`, `POST /api/documents/rescan`, `POST /api/index/rebuild`
 - PDF text extraction, split by Điều (page fallback when fewer than 3 Articles), background indexing queue, in-memory MiniSearch index rebuilt at startup
 - Search: AND of query words, accent-insensitive, `typeId` filter, snippets with `<mark>`
 - Migrations `001_create_core_tables` and `002_seed_document_types`
@@ -26,9 +26,24 @@ Last completed phase: **4 Search tuning and filters**.
 
 - Search (Phase 4): query parser (plain words, quoted phrases, `Điều N`, document numbers), fuzzy and prefix expansion from the index vocabulary, strict run then a relaxed "most words" rerun when fewer than 3 rows, filters and sort applied before ranking, snippets that skip the Article heading and mark phrases.
 
+- Rescan, suggestion, polish (Phase 5): **Rescan storage** adds PDFs found in the type folders (placeholder details, badge Needs metadata, never deletes); the upload form is filled from the first page (number, type from the suffix such as QH/NĐ/TT/QĐ/NQ, issuing body, issued and effective date, signer, summary) without overwriting what was typed, with a duplicate notice; **Apply suggestions from the PDF** in the edit form of a Needs metadata document; **Rebuild search index** (More menu) with a "Rebuilding search index…" banner and `INDEX_BUSY` (409) for overlapping rebuild/rescan; keyboard shortcuts `/`, `j`/`k`, `n`/`Shift+n`, `Esc`; result count and empty states announced (`role="status"`); forced-colors rules for highlights and the active chip.
+
+## Performance (Phase 5, `scripts/make-perf-corpus.mjs`: 300 PDFs, 40 Articles each, 12,000 Articles, 8.3 MB)
+
+- Startup to ready: 0.6 s empty, 1.75 s with the 300 documents. Memory: 186 MB idle, about 500 MB right after a full rebuild (pdf.js garbage, not returned yet).
+- Rescan of 300 new files: 5.6 s, then 3.1 s until all are indexed. Rebuild of all 300: 7.0 s. Upload of one more PDF to searchable by its details: 0.06 s.
+- Queries, median of 5: words 97 ms, fuzzy 65 ms, `Điều N` 34 ms, document number 6 ms, type filter plus sort 19 ms, relaxed rerun 118 ms, quoted phrase present in all 12,000 Articles 286 ms (1421 ms before the fix below).
+- Fix on a measured failure: the quoted-phrase check normalized every candidate text character by character and compiled a RegExp per unit. `normalizeForSearch` now maps only non-ASCII units (cached) and `textHasPhrase` reuses one compiled RegExp per phrase. The worst case is artificial (the phrase is in every Article); a real code has a few hundred Articles. Saving the index to a file was not needed.
+
+## Accessibility (Phase 5, real browser)
+
+- Every control in the tab order shows a 2 px focus ring; dialogs are native modal dialogs (focus stays inside, returns to the button that opened them); chip menus expose `aria-haspopup` and `aria-expanded`; animations are off under `prefers-reduced-motion: reduce`.
+- Contrast (WCAG ratio): light theme muted text 5.35 on the page, 5.73 on cards, 5.06 on washes; body text 12.78; highlight 9.91; focus ring 5.34. Dark theme muted 7.36, 6.60, 5.93; body 14.42; focus ring 8.13. Warning and danger badges 5.9 and 6.5 or higher.
+- Finding fixed: the result count and the empty/no-result messages were not announced; they are `role="status"` now. Phase 3 deferred minor fixed: under forced colors `<mark>`, the PDF highlight outline and the active filter chip border stay visible.
+
 ## Contract changes
 
-none (the Phase 1a contract already had `termMatch`, `relaxed`, `maxMatched`, filters and `sort`; Phase 4 only fills them in)
+Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanResponse`: files that could not be read in this scan (vanished, locked, half copied). Earlier phases: none (the 1a contract already had `termMatch`, `relaxed`, `maxMatched`, filters and `sort`).
 
 ## Deviations from the design
 
@@ -49,17 +64,22 @@ none (the Phase 1a contract already had `termMatch`, `relaxed`, `maxMatched`, fi
 
 ## Known issues and TODOs
 
-- Not built yet, by design: Rescan storage and Rebuild buttons (Phase 5), suggestion calls (Phase 5), keyboard shortcuts such as `n` and `Shift+n` (Phase 5).
+- Metadata suggestions are regex based and tuned on the two stand-in codes and a few generated circulars/decrees: a first page with an unusual layout can give an empty or partly wrong field. The form always asks you to check each field.
+- Rescan gives a placeholder document number from the file name (with `-2`, `-3` if it repeats); rename it in Edit.
+- Forced-colors styling was added from the CSS rules and a Chromium forced-colors run; it was not tried on real Windows high contrast.
 - A scanned page has no text, so it shows no highlight until OCR (Phase 6, optional). The build prints a harmless pdf.js warning about `eval` (a Node-only code path).
 - Browser check ran in Chromium only; the two expected console lines are the 409 and 404 answers the check provokes on purpose (duplicate upload, deleted document in the URL).
 - The real-data tests ran against stand-in PDFs built from text exports of the two codes, not the original PDFs. Re-run `npm test` with the real PDFs in `test-data/` and check Article counts, page headers/footers, and the last two pages of the Penal Code (possibly scanned).
+- Phase 5 review minors (deferred): a huge run of dashes in a first-page line slows the suggestion; rescan placeholder numbers are not capped at 100 characters; nested folders and same-content copies in two folders are ignored without a note; holding `j` opens a document per key repeat.
+- Phase 5: a copied file with the same content as a stored one is reported as "already indexed", not added twice.
 - Phase 4 notes: 4-letter words get one-edit neighbours (for `giet`: `biet`, `viet`, `tiet`) as the spec says, and they are highlighted too; the highlight cap is 100 terms (10 words x 10 expansions). Open folder was confirmed on Windows after the Phase 3 fix. Suggestions, rescan and rebuild are Phase 5.
 - pdfjs prints harmless "Cannot polyfill DOMMatrix/Path2D" warnings in tests.
 - Minor items deferred from the 1a review (Windows `copy .env.example .env` in README, `concurrently -k`, migration runner race, malformed JSON 400 has no `code`, `X-Powered-By`).
 
 ## Inputs for the next phase
 
-- Phase 5: `highlightTerms` now contains fuzzy or expanded words and quoted phrases (one entry with spaces); `lib/highlight.ts` (`buildHighlightRegex`) already handles both, and the match counter in the viewer uses the same function.
+- Phase 6 (OCR, optional): `need_ocr` documents are the input; rescan, rebuild and the status badges already treat them as stored and findable by details. A scanned page has no text layer, so highlights need OCR text positions (or a hidden text layer built from OCR output). Suggestions read the first page text only, so OCR would also feed `suggestMetadata`.
+- Earlier note: `highlightTerms` now contains fuzzy or expanded words and quoted phrases (one entry with spaces); `lib/highlight.ts` (`buildHighlightRegex`) already handles both, and the match counter in the viewer uses the same function.
 - Real PDFs in `test-data/` (never committed) to confirm the splitting on the originals.
 
 ## Phase history
@@ -68,4 +88,5 @@ none (the Phase 1a contract already had `termMatch`, `relaxed`, `maxMatched`, fi
 - 1b Documents backend: done (merged)
 - 2 Frontend foundation: done (merged)
 - 3 Viewer, highlight, open folder: done (merged, plus fix for Open folder)
-- 4 Search tuning and filters: done, awaiting approval
+- 4 Search tuning and filters: done (merged)
+- 5 Rescan, suggestion, polish: done, awaiting approval

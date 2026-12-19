@@ -1,9 +1,16 @@
-import type { DocumentDto, DocumentInput, UpdateDocumentRequest } from '@shared/contracts';
-import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import type {
+  DocumentDto,
+  DocumentInput,
+  MetadataSuggestion,
+  UpdateDocumentRequest,
+} from '@shared/contracts';
+import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useDocument } from '../hooks/useDocument';
 import { useDocumentMutations } from '../hooks/useDocumentMutations';
 import { useFacets } from '../hooks/useFacets';
+import { useFileSuggestion } from '../hooks/useFileSuggestion';
 import { useHealth } from '../hooks/useHealth';
+import { api } from '../lib/api';
 import { ApiRequestError, duplicateId, fieldErrors } from '../lib/api-error';
 import { displayToIso, isoToDisplay } from '../lib/dates';
 import { Banner } from './ui/Banner';
@@ -75,12 +82,92 @@ export function DocumentForm(props: Props) {
   const health = useHealth();
   const { create, update } = useDocumentMutations();
   const pending = create.isPending || update.isPending;
-  const set = (key: keyof Values) => (e: { target: { value: string } }) =>
+  // fields the user typed in themselves; a suggestion never overwrites them
+  const [touched, setTouched] = useState<ReadonlySet<keyof Values>>(new Set());
+  const [note, setNote] = useState<string | null>(null);
+  const latest = useRef({ values, touched, types: facets.data?.types ?? [] });
+  useEffect(() => {
+    latest.current = { values, touched, types: facets.data?.types ?? [] };
+  });
+  const set = (key: keyof Values) => (e: { target: { value: string } }) => {
+    setTouched((t) => new Set(t).add(key));
     setValues((v) => ({ ...v, [key]: e.target.value }));
+  };
+
+  // what the last suggestion put in each field, so a newer suggestion may replace it
+  const auto = useRef<Partial<Values>>({});
+
+  /** Fills untouched fields (empty or suggested ones, when uploading) and says what it did. */
+  const applySuggestion = (s: MetadataSuggestion) => {
+    const { touched, types } = latest.current;
+    const type = types.find((t) => t.code === s.typeCode);
+    const wanted: Partial<Values> = {
+      ...(type ? { typeId: String(type.id) } : {}),
+      ...(s.docNumber ? { docNumber: s.docNumber } : {}),
+      ...(s.issuedDate ? { issuedDate: isoToDisplay(s.issuedDate) } : {}),
+      ...(s.effectiveDate ? { effectiveDate: isoToDisplay(s.effectiveDate) } : {}),
+      ...(s.issuingBody ? { issuingBody: s.issuingBody } : {}),
+      ...(s.signer ? { signer: s.signer } : {}),
+      ...(s.summary ? { summary: s.summary } : {}),
+    };
+    const canFill = (v: Values, key: keyof Values) =>
+      !touched.has(key) && (mode !== 'upload' || v[key] === '' || v[key] === auto.current[key]);
+    const keys = Object.keys(wanted) as (keyof Values)[];
+    const filled = keys.some((key) => canFill(latest.current.values, key));
+    // decided on the newest values, so a key typed meanwhile is not lost
+    setValues((v) => {
+      const next = { ...v };
+      for (const key of keys) {
+        if (!canFill(v, key)) continue;
+        next[key] = wanted[key] as string;
+        auto.current[key] = wanted[key];
+      }
+      return next;
+    });
+    setNote(
+      filled
+        ? 'Filled from the first page. Check each field before saving.'
+        : 'Nothing could be read from the first page.',
+    );
+  };
+
+  const fileSuggestion = useFileSuggestion(file, (s) => {
+    if (!s.duplicateOf && Object.keys(s).length > 0) applySuggestion(s);
+  });
+  const duplicateOf =
+    fileSuggestion.status === 'ready' ? fileSuggestion.suggestion.duplicateOf : undefined;
+
+  const [reading, setReading] = useState(false);
+  const readPdf = async () => {
+    if (!editing) return;
+    setReading(true);
+    try {
+      applySuggestion(
+        await api('GET /api/documents/:id/metadata-suggestion', { params: { id: editing.id } }),
+      );
+    } catch {
+      setNote('Nothing could be read from the first page.');
+    } finally {
+      setReading(false);
+    }
+  };
 
   // The visible name always comes from this state, and an emptied picker clears it.
   const pick = (f: File | null | undefined) => {
     setFile(f ?? null);
+    if (mode === 'upload') {
+      // values the previous PDF suggested must not outlive it
+      const old = auto.current;
+      auto.current = {};
+      const blank = initialValues(undefined);
+      setValues((v) => {
+        const next = { ...v };
+        for (const key of Object.keys(old) as (keyof Values)[])
+          if (v[key] === old[key]) next[key] = blank[key];
+        return next;
+      });
+    }
+    setNote(null);
     setErrors((e) => ({ ...e, file: undefined }));
   };
   const fileId = useId();
@@ -235,7 +322,28 @@ export function DocumentForm(props: Props) {
                 {errors.file}
               </p>
             )}
+            {duplicateOf && (
+              <p role="status" className="ui-hint">
+                <ExistingLink
+                  id={duplicateOf.id}
+                  text={(n) => `This PDF is already stored as ${n}.`}
+                  onOpen={onOpenExisting}
+                />
+              </p>
+            )}
           </div>
+        )}
+        {editing?.needsMetadata && (
+          <div className="ui-field">
+            <Button disabled={reading} onClick={() => void readPdf()}>
+              Apply suggestions from the PDF
+            </Button>
+          </div>
+        )}
+        {note && !duplicateOf && (
+          <p role="status" className="ui-hint">
+            {note}
+          </p>
         )}
         <Field label="Document type" error={errors.typeId}>
           <select value={values.typeId} onChange={set('typeId')}>
@@ -291,7 +399,7 @@ export function DocumentForm(props: Props) {
           <Button disabled={pending} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" disabled={pending}>
+          <Button type="submit" variant="primary" disabled={pending || !!duplicateOf}>
             {submitLabel}
           </Button>
         </div>

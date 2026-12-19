@@ -760,3 +760,46 @@ mark {
 .viewer-tools .ui-button {
   white-space: nowrap;
 }
+
+.rescan section {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+}
+.rescan p {
+  margin: 0 0 6px;
+}
+.rescan-summary {
+  font-weight: 500;
+}
+.rescan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* ---- forced colors (Windows high contrast): keep highlights and the active chip visible ---- */
+@media (forced-colors: active) {
+  mark {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
+  }
+  .textLayer mark {
+    background: transparent;
+    color: transparent;
+    outline: 1px solid Highlight;
+  }
+  .textLayer mark[data-active='true'] {
+    outline: 3px solid Highlight;
+  }
+  .filter-chip.is-active {
+    border-width: 3px;
+  }
+  .menu button[aria-pressed='true'] {
+    text-decoration: underline;
+  }
+}
