@@ -58,3 +58,29 @@ describe('slugify', () => {
     expect(slugify('  ')).toBe('untitled');
   });
 });
+
+describe('normalizeForSearch equivalence', () => {
+  // the straightforward version the cached one replaced
+  const reference = (s: string): string => {
+    let out = '';
+    for (const ch of s.normalize('NFC')) {
+      const units = ch === 'đ' || ch === 'Đ' ? 'd' : ch.normalize('NFD').replace(/\p{M}/gu, '');
+      out += units.length === 0 ? ' ' : units.charAt(0).toLowerCase();
+    }
+    return out;
+  };
+  it('gives the same text as the plain algorithm and keeps the length', () => {
+    const sample =
+      'Điều 105. Tội giết người — Người nào giết người thì bị phạt tù từ 07 năm đến 15 năm. ĐƯỜNG BỘ Ở ẾỀỂỄỆ e\u0301 \u0301';
+    expect(normalizeForSearch(sample)).toHaveLength(sample.normalize('NFC').length);
+    expect(normalizeForSearch(sample)).toBe(reference(sample));
+    expect(normalizeForSearch('Đường Bộ ÂM ẨM')).toBe(reference('Đường Bộ ÂM ẨM'));
+  });
+  it('matches a repeated phrase every time (compiled once)', async () => {
+    const { textHasPhrase } = await import('../search/phrase');
+    for (let i = 0; i < 3; i++) {
+      expect(textHasPhrase('nguoi pham toi', ['nguoi', 'pham'])).toBe(true);
+      expect(textHasPhrase('nguoi toi pham', ['nguoi', 'pham'])).toBe(false);
+    }
+  });
+});

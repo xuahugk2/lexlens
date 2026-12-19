@@ -4,7 +4,7 @@ export function toNfc(s: string): string {
 
 const MARK = /\p{M}/u;
 
-function normalizeUnit(ch: string): string {
+function computeUnit(ch: string): string {
   if (ch === 'đ' || ch === 'Đ') return 'd';
   const base = ch.normalize('NFD');
   let out = '';
@@ -13,15 +13,26 @@ function normalizeUnit(ch: string): string {
   return out.charAt(0).toLowerCase();
 }
 
+// every character is normalized once; a corpus has only a few hundred distinct characters
+const NON_ASCII_UNIT = /[^\x00-\x7f]/g;
+const unitCache = new Map<string, string>();
+function normalizeUnit(ch: string): string {
+  let out = unitCache.get(ch);
+  if (out === undefined) {
+    out = computeUnit(ch);
+    unitCache.set(ch, out);
+  }
+  return out;
+}
+
 /**
  * NFC, lowercase, strip diacritics, đ to d. The result has exactly the same length as
  * toNfc(s) so offsets in the normalized text line up with the original text.
  */
 export function normalizeForSearch(s: string): string {
-  const nfc = toNfc(s);
-  let out = '';
-  for (let i = 0; i < nfc.length; i++) out += normalizeUnit(nfc.charAt(i));
-  return out;
+  // only non-ASCII units need work; each maps to one ASCII unit, so ASCII-only lowercasing
+  // afterwards cannot change the length
+  return toNfc(s).replace(NON_ASCII_UNIT, normalizeUnit).toLowerCase();
 }
 
 export function tokenize(normalized: string): string[] {
