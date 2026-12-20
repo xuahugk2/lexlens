@@ -491,6 +491,7 @@ export interface RescanResponse {
   added: DocumentDto[];       // new files found, flagged needsMetadata
   alreadyIndexed: number;
   skippedFolders: string[];   // sub-folders that match no document type
+  skippedFiles?: string[];    // files that could not be read this time (folder/name); the next rescan retries
   missingFiles: DocumentDto[];// rows whose PDF is no longer on disk (never deleted automatically)
 }
 
