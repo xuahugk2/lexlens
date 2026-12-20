@@ -221,6 +221,10 @@ export class DocumentsRepository {
       .all(documentId) as SectionRow[];
   }
 
+  sectionById(id: number): SectionRow | undefined {
+    return this.db.prepare('SELECT * FROM sections WHERE id = ?').get(id) as SectionRow | undefined;
+  }
+
   sectionsByIds(ids: number[]): SectionRow[] {
     const out: SectionRow[] = [];
     // SQLite limits the number of parameters in one statement, so ask in chunks

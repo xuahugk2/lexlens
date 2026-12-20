@@ -95,6 +95,7 @@ Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanRespons
 | 0.6.0   | #7  | Phase 5, rescan, suggestion, polish                                    |
 | 0.6.1   | #8  | Fix: tests on Windows and with the real PDFs                           |
 | 0.7.0   | #10 | The running version is shown in the More menu and in `GET /api/health` |
+| 0.8.0   | #11 | Copy button copies an Article with its source line                     |
 
 The rules are in the README ("Versioning"). The first four rows were numbered afterwards; their branch types were assumed to be `feat`.
 

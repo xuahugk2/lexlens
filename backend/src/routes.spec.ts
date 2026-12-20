@@ -3,7 +3,7 @@ import type { ApiEndpoints } from '@shared/contracts';
 import { createTestApp } from './test-support/test-app';
 
 /** Which phase implements each route of the contract. A new contract key fails to compile until listed. */
-const PHASE: Record<keyof ApiEndpoints, '1a' | '1b' | '3' | '5a' | '5b' | '5c'> = {
+const PHASE: Record<keyof ApiEndpoints, '1a' | '1b' | '3' | '5a' | '5b' | '5c' | 'copy'> = {
   'GET /api/health': '1a',
   'GET /api/facets': '1b',
   'GET /api/search': '1b',
@@ -17,6 +17,7 @@ const PHASE: Record<keyof ApiEndpoints, '1a' | '1b' | '3' | '5a' | '5b' | '5c'> 
   'GET /api/documents/:id/metadata-suggestion': '5a',
   'POST /api/documents/rescan': '5b',
   'POST /api/index/rebuild': '5c',
+  'GET /api/units/:id': 'copy',
   'GET /api/index/status': '1b',
 };
 
@@ -41,7 +42,7 @@ describe('route table', () => {
     const { app } = await createTestApp();
     try {
       const expected = Object.entries(PHASE)
-        .filter(([, phase]) => ['1a', '1b', '3', '5a', '5b', '5c'].includes(phase))
+        .filter(([, phase]) => ['1a', '1b', '3', '5a', '5b', '5c', 'copy'].includes(phase))
         .map(([key]) => key)
         .sort();
       const actual = registeredRoutes(app)

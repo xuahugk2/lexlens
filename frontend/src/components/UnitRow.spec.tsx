@@ -7,7 +7,7 @@ import { UnitRow } from './UnitRow';
 describe('UnitRow', () => {
   it('shows the Article label, heading, highlighted snippet and where it sits', () => {
     render(<UnitRow item={unitItem(105)} onOpen={() => {}} />);
-    const row = screen.getByRole('button');
+    const row = screen.getByRole('button', { name: /Điều 105/ });
     expect(within(row).getByText('Điều 105')).toBeInTheDocument();
     expect(within(row).getByText('Tội giết người')).toBeInTheDocument();
     const marks = row.querySelectorAll('mark');
@@ -50,11 +50,19 @@ describe('UnitRow', () => {
     expect(screen.getByText('3 of 4 words')).toBeInTheDocument();
   });
 
-  it('opens the document at the unit page, and is a single button', async () => {
+  it('opens the document at the unit page when the row is clicked', async () => {
     const onOpen = vi.fn();
     render(<UnitRow item={unitItem(7)} onOpen={onOpen} />);
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: /Điều 7/ }));
     expect(onOpen).toHaveBeenCalledWith(1, 37);
+  });
+
+  it('has a separate Copy button that does not open the document', async () => {
+    const onOpen = vi.fn();
+    render(<UnitRow item={unitItem(7)} onOpen={onOpen} />);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });
