@@ -206,7 +206,7 @@ A top bar and two regions on desktop; opening a PDF never navigates away. The to
 
 ### Result row
 
-Each row is one unit, so the same document can appear in several rows. Line 1: the Article label in serif semibold and its heading (for a page unit: "Page 12"; for a preamble unit: "Preamble"). Then the snippet in serif with `<mark>` words. Then a meta line: the type chip, document summary, document number and page, plus a "Not yet effective" badge and a "Needs metadata" badge when applicable. A vertical bar in the type color sits at the row's left edge. Clicking a row opens the viewer at that unit's page; there are no buttons on the row, and "Open folder" lives in the viewer header.
+Each row is one unit, so the same document can appear in several rows. Line 1: the Article label in serif semibold and its heading (for a page unit: "Page 12"; for a preamble unit: "Preamble"). Then the snippet in serif with `<mark>` words. Then a meta line: the type chip, document summary, document number and page, plus a "Not yet effective" badge and a "Needs metadata" badge when applicable. A vertical bar in the type color sits at the row's left edge. Clicking a row opens the viewer at that unit's page; the only button on the row is a quiet "Copy" at its top right (article rows), which copies the Article's full text with PDF line breaks removed and a source line (`Nguồn: Điều 54, <summary>, <document number>, trang 16`), and "Open folder" lives in the viewer header.
 
 A document that matched only by metadata (for example by document number), and every row in browse mode (no query), is shown as a document row: type chip, document number, summary (serif), issuing body, issued and effective dates, signer, and the same badges.
 
@@ -250,6 +250,7 @@ All routes are under `/api` and use JSON unless noted. Errors always use `ApiErr
 | `PATCH /api/documents/:id` | `UpdateDocumentRequest` | `200 DocumentDto` | Edit form |
 | `DELETE /api/documents/:id` | none | `204` | Delete confirmation |
 | `GET /api/documents/:id/file` | none | `200` PDF stream, inline, Range supported | Viewer |
+| `GET /api/units/:id` | none | `200 UnitTextResponse`, or `404 NOT_FOUND` | "Copy" button on a result row |
 | `POST /api/documents/:id/reveal` | none | `204` | "Open folder" |
 | `POST /api/documents/suggestion` | multipart: `file` | `200 SuggestionResponse` | Upload form, as soon as the user picks a PDF |
 | `GET /api/documents/:id/metadata-suggestion` | none | `200 MetadataSuggestion` | Edit form of a document that "Needs metadata" |
@@ -480,6 +481,11 @@ export interface FacetsResponse {
   issuingBodies: { name: string; count: number }[];
 }
 
+export interface UnitTextResponse {
+  unitId: number;
+  text: string;               // the unit's full text as stored, heading line first
+}
+
 export interface RescanResponse {
   added: DocumentDto[];       // new files found, flagged needsMetadata
   alreadyIndexed: number;
@@ -503,6 +509,7 @@ export interface ApiEndpoints {
   'PATCH /api/documents/:id': { params: { id: number }; body: UpdateDocumentRequest; response: DocumentDto };
   'DELETE /api/documents/:id': { params: { id: number }; response: void };
   'GET /api/documents/:id/file': { params: { id: number }; response: Blob };
+  'GET /api/units/:id': { params: { id: number }; response: UnitTextResponse };
   'POST /api/documents/:id/reveal': { params: { id: number }; response: void };
   'POST /api/documents/suggestion': { body: { file: Blob }; response: SuggestionResponse };
   'GET /api/documents/:id/metadata-suggestion': { params: { id: number }; response: MetadataSuggestion };
