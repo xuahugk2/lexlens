@@ -73,6 +73,12 @@ export class DocumentsController {
     return this.suggestions.forUpload(file);
   }
 
+  // declared before ':id' so the word is not read as an id
+  @Get('needs-metadata')
+  needsMetadata(): DocumentDto[] {
+    return this.documents.needingMetadata();
+  }
+
   @Get(':id/metadata-suggestion')
   metadataSuggestion(@Param('id', new ParseIdPipe()) id: number): Promise<MetadataSuggestion> {
     return this.suggestions.forDocument(id);

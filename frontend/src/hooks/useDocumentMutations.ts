@@ -12,6 +12,7 @@ export function useDocumentMutations() {
       client.invalidateQueries({ queryKey: ['facets'] }),
       client.invalidateQueries({ queryKey: ['index-status'] }),
       client.invalidateQueries({ queryKey: ['document'] }),
+      client.invalidateQueries({ queryKey: ['needs-metadata'] }),
     ]);
   };
   const create = useMutation<DocumentDto, Error, { input: DocumentInput; file: File }>({

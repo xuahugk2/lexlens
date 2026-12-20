@@ -32,7 +32,9 @@ describe('RescanDialog', () => {
         }),
       },
     });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     expect(screen.getByRole('dialog', { name: 'Rescan storage' })).toBeInTheDocument();
     expect(screen.getByText('Scanning storage…')).toBeInTheDocument();
     expect(await screen.findByText('3 documents added. 12 already indexed.')).toBeInTheDocument();
@@ -46,7 +48,9 @@ describe('RescanDialog', () => {
 
   it('says plainly when nothing is new', async () => {
     fakeApi({ 'POST /api/documents/rescan': { json: reply({ alreadyIndexed: 12 }) } });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     expect(
       await screen.findByText('No new files. 12 documents already indexed.'),
     ).toBeInTheDocument();
@@ -56,7 +60,9 @@ describe('RescanDialog', () => {
     fakeApi({
       'POST /api/documents/rescan': { json: reply({ added: [doc({ id: 1 })], alreadyIndexed: 1 }) },
     });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     expect(await screen.findByText('1 document added. 1 already indexed.')).toBeInTheDocument();
   });
 
@@ -71,7 +77,9 @@ describe('RescanDialog', () => {
         },
       },
     });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     expect(
       await screen.findByText('A rebuild is running. Try again when it finishes.'),
     ).toBeInTheDocument();
@@ -84,7 +92,9 @@ describe('RescanDialog', () => {
       'POST /api/documents/rescan': () =>
         ++n === 1 ? { networkError: true } : { json: reply({ alreadyIndexed: 2 }) },
     });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(
       await screen.findByText('No new files. 2 documents already indexed.'),
@@ -99,7 +109,9 @@ describe('RescanDialog', () => {
     });
     const onOpenDocument = vi.fn();
     const onClose = vi.fn();
-    renderWithProviders(<RescanDialog onClose={onClose} onOpenDocument={onOpenDocument} />);
+    renderWithProviders(
+      <RescanDialog onClose={onClose} onOpenDocument={onOpenDocument} onFillIn={() => {}} />,
+    );
     await userEvent.click(await screen.findByRole('button', { name: /new-a/ }));
     expect(onOpenDocument).toHaveBeenCalledWith(11);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -107,7 +119,9 @@ describe('RescanDialog', () => {
 
   it('cannot be closed while scanning', async () => {
     fakeApi({ 'POST /api/documents/rescan': () => new Promise(() => {}) as never });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
   });
 
@@ -115,8 +129,35 @@ describe('RescanDialog', () => {
     fakeApi({
       'POST /api/documents/rescan': { json: reply({ skippedFiles: ['luat/half copied.pdf'] }) },
     });
-    renderWithProviders(<RescanDialog onClose={() => {}} onOpenDocument={() => {}} />);
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
     expect(await screen.findByText(/Could not read these files/)).toBeInTheDocument();
     expect(screen.getByText('luat/half copied.pdf')).toBeInTheDocument();
+  });
+
+  it('offers to fill in the new documents one by one, and closes first', async () => {
+    fakeApi({
+      'POST /api/documents/rescan': {
+        json: reply({ added: [doc({ id: 11, docNumber: 'new-a' })], alreadyIndexed: 1 }),
+      },
+    });
+    const onFillIn = vi.fn();
+    const onClose = vi.fn();
+    renderWithProviders(
+      <RescanDialog onClose={onClose} onOpenDocument={() => {}} onFillIn={onFillIn} />,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Fill in details' }));
+    expect(onFillIn).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no Fill in details button when nothing was added', async () => {
+    fakeApi({ 'POST /api/documents/rescan': { json: reply({ alreadyIndexed: 3 }) } });
+    renderWithProviders(
+      <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+    );
+    await screen.findByText(/No new files/);
+    expect(screen.queryByRole('button', { name: 'Fill in details' })).not.toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ import { useDocumentMutations } from '../hooks/useDocumentMutations';
 import { useFacets } from '../hooks/useFacets';
 import { useFileSuggestion } from '../hooks/useFileSuggestion';
 import { useHealth } from '../hooks/useHealth';
+import { useNeedsMetadata } from '../hooks/useNeedsMetadata';
 import { api } from '../lib/api';
 import { ApiRequestError, duplicateId, fieldErrors } from '../lib/api-error';
 import { displayToIso, isoToDisplay } from '../lib/dates';
@@ -21,6 +22,8 @@ import { Field } from './ui/Field';
 type Props = {
   onDone: (doc: DocumentDto) => void;
   onClose: () => void;
+  /** Moves on to the next document that needs details without saving this one. */
+  onSkip?: () => void;
   onOpenExisting: (id: number) => void;
 } & ({ mode: 'upload' } | { mode: 'edit'; document: DocumentDto });
 
@@ -71,7 +74,7 @@ function ExistingLink({
 }
 
 export function DocumentForm(props: Props) {
-  const { mode, onDone, onClose, onOpenExisting } = props;
+  const { mode, onDone, onClose, onSkip, onOpenExisting } = props;
   const editing = props.mode === 'edit' ? props.document : undefined;
   const [values, setValues] = useState<Values>(() => initialValues(editing));
   const [file, setFile] = useState<File | null>(null);
@@ -80,6 +83,9 @@ export function DocumentForm(props: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const facets = useFacets();
   const health = useHealth();
+  const flagged = editing?.needsMetadata === true;
+  const needing = useNeedsMetadata(flagged).data ?? [];
+  const hasNext = flagged && editing !== undefined && needing.some((d) => d.id > editing.id);
   const { create, update } = useDocumentMutations();
   const pending = create.isPending || update.isPending;
   // fields the user typed in themselves; a suggestion never overwrites them
@@ -286,7 +292,7 @@ export function DocumentForm(props: Props) {
     pick(e.dataTransfer.files[0]);
   };
 
-  const submitLabel = editing ? 'Save changes' : 'Upload document';
+  const submitLabel = editing ? (hasNext ? 'Save and next' : 'Save changes') : 'Upload document';
   return (
     <Dialog
       title={editing ? 'Edit document' : 'Upload document'}
@@ -332,6 +338,9 @@ export function DocumentForm(props: Props) {
               </p>
             )}
           </div>
+        )}
+        {flagged && needing.length > 1 && (
+          <p className="ui-hint">{needing.length} documents still need details.</p>
         )}
         {editing?.needsMetadata && (
           <div className="ui-field">
@@ -399,6 +408,11 @@ export function DocumentForm(props: Props) {
           <Button disabled={pending} onClick={onClose}>
             Cancel
           </Button>
+          {hasNext && onSkip && (
+            <Button disabled={pending} onClick={onSkip}>
+              Skip
+            </Button>
+          )}
           <Button type="submit" variant="primary" disabled={pending || !!duplicateOf}>
             {submitLabel}
           </Button>

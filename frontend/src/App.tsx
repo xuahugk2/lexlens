@@ -15,6 +15,7 @@ import { useIndexStatus } from './hooks/useIndexStatus';
 import { useSearch } from './hooks/useSearch';
 import { useShortcuts } from './hooks/useShortcuts';
 import { useMediaQuery } from './hooks/useMediaQuery';
+import { api } from './lib/api';
 import { ApiRequestError } from './lib/api-error';
 import { parsePageState, toSearchParams, type PageState } from './lib/url-state';
 
@@ -41,6 +42,24 @@ export function App() {
       });
     },
     [setParams],
+  );
+  /** Opens the next document after `afterId` that still needs details, or closes the form. */
+  const openNext = useCallback(
+    async (afterId: number) => {
+      try {
+        const list = await api('GET /api/documents/needs-metadata');
+        const next = list.find((d) => d.id > afterId);
+        if (next) {
+          setForm({ mode: 'edit', document: next });
+          update({ doc: next.id, p: 1 }, true);
+          return;
+        }
+      } catch {
+        // the chain just ends; the user can open any document by hand
+      }
+      setForm(null);
+    },
+    [update],
   );
   const onSearch = useCallback((q: string) => update({ q }), [update]);
   /** Leaving a document replaces its history entry when it no longer exists (404, deleted). */
@@ -111,6 +130,7 @@ export function App() {
         <RescanDialog
           onClose={() => setRescanning(false)}
           onOpenDocument={(id) => update({ doc: id, p: undefined }, true)}
+          onFillIn={() => void openNext(0)}
         />
       )}
       {deleting && (
@@ -125,8 +145,14 @@ export function App() {
       )}
       {form && (
         <DocumentForm
+          key={form.mode === 'edit' ? form.document.id : 'upload'}
           {...form}
-          onDone={() => setForm(null)}
+          onDone={(saved) =>
+            form.mode === 'edit' && form.document.needsMetadata
+              ? void openNext(saved.id)
+              : setForm(null)
+          }
+          onSkip={form.mode === 'edit' ? () => void openNext(form.document.id) : undefined}
           onClose={() => setForm(null)}
           onOpenExisting={(id) => {
             setForm(null);

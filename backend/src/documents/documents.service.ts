@@ -29,6 +29,11 @@ export class DocumentsService {
     return toDocumentDto(row);
   }
 
+  /** Documents still flagged "Needs metadata", oldest first. */
+  needingMetadata(): DocumentDto[] {
+    return this.repo.needingMetadata().map((row) => toDocumentDto(row));
+  }
+
   async create(input: DocumentInputDto, file: UploadedPdf | undefined): Promise<DocumentDto> {
     assertPdfUpload(file);
 
