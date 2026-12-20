@@ -218,7 +218,7 @@ Document type, issuing body (searchable list from `/api/facets`), issued date ra
 
 ### Forms
 
-Upload and edit share one form. From Phase 5, picking a PDF in the upload form first asks the server for a suggestion and prefills the fields for the user to edit and confirm (if that call fails the fields stay empty), and if the same PDF is already stored the form says so and links to that document instead. Before Phase 5 the form starts empty and a duplicate PDF is reported by the `DUPLICATE_FILE` error when the user saves. Fields: PDF file (drag and drop, PDF only), document number, document type (select), issuing body (text with suggestions), issued date and effective date (date pickers shown as DD-MM-YYYY), signer, summary (textarea). Buttons have specific labels ("Upload document", "Save changes", "Open folder", "Rescan storage", "Rebuild search index"). Empty and error states say what happened and what to do next (for example "No results for 'xư phat'. Try fewer words or choose All types.").
+Upload and edit share one form. From Phase 5, picking a PDF in the upload form first asks the server for a suggestion and prefills the fields for the user to edit and confirm (if that call fails the fields stay empty), and if the same PDF is already stored the form says so and links to that document instead. Before Phase 5 the form starts empty and a duplicate PDF is reported by the `DUPLICATE_FILE` error when the user saves. Fields: PDF file (drag and drop, PDF only), document number, document type (select), issuing body (text with suggestions), issued date and effective date (date pickers shown as DD-MM-YYYY), signer, summary (textarea). When a document that "Needs metadata" is edited, the form says how many documents still need details and, if one with a higher id is still flagged, shows "Skip" and "Save and next"; saving or skipping opens the next flagged document in the form and in the viewer behind it, and Cancel ends the chain. The last one shows "Save changes", and saving it closes the form. After a rescan that added files, the dialog offers "Fill in details", which starts the chain at the first flagged document. Buttons have specific labels ("Upload document", "Save changes", "Open folder", "Rescan storage", "Rebuild search index"). Empty and error states say what happened and what to do next (for example "No results for 'xư phat'. Try fewer words or choose All types.").
 
 ### Keyboard
 
@@ -253,6 +253,7 @@ All routes are under `/api` and use JSON unless noted. Errors always use `ApiErr
 | `GET /api/units/:id` | none | `200 UnitTextResponse`, or `404 NOT_FOUND` | "Copy" button on a result row |
 | `POST /api/documents/:id/reveal` | none | `204` | "Open folder" |
 | `POST /api/documents/suggestion` | multipart: `file` | `200 SuggestionResponse` | Upload form, as soon as the user picks a PDF |
+| `GET /api/documents/needs-metadata` | none | `200 DocumentDto[]`, oldest first | Edit form and "Fill in details": which document comes next |
 | `GET /api/documents/:id/metadata-suggestion` | none | `200 MetadataSuggestion` | Edit form of a document that "Needs metadata" |
 | `POST /api/documents/rescan` | none | `200 RescanResponse` | "Rescan storage" |
 | `POST /api/index/rebuild` | none | `202 IndexStatusResponse` | "Rebuild search index" |
@@ -504,6 +505,7 @@ export interface ApiEndpoints {
   'GET /api/health': { response: HealthResponse };
   'GET /api/facets': { response: FacetsResponse };
   'GET /api/search': { query: SearchParams; response: SearchResponse };
+  'GET /api/documents/needs-metadata': { response: DocumentDto[] };
   'GET /api/documents/:id': { params: { id: number }; response: DocumentDto };
   'POST /api/documents': { body: DocumentInput & { file: Blob }; response: DocumentDto };
   'PATCH /api/documents/:id': { params: { id: number }; body: UpdateDocumentRequest; response: DocumentDto };
