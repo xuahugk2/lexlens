@@ -184,6 +184,12 @@ export class DocumentsRepository {
     return this.db.prepare(`${SELECT_DOCUMENT} ORDER BY d.id`).all() as DocumentRow[];
   }
 
+  needingMetadata(): DocumentRow[] {
+    return this.db
+      .prepare(`${SELECT_DOCUMENT} WHERE d.needs_metadata = 1 ORDER BY d.id`)
+      .all() as DocumentRow[];
+  }
+
   types(): DocumentTypeRow[] {
     return this.db.prepare('SELECT * FROM document_types ORDER BY id').all() as DocumentTypeRow[];
   }

@@ -170,6 +170,7 @@ export interface ApiEndpoints {
   'GET /api/facets': { response: FacetsResponse };
   'GET /api/search': { query: SearchParams; response: SearchResponse };
   'GET /api/units/:id': { params: { id: number }; response: UnitTextResponse };
+  'GET /api/documents/needs-metadata': { response: DocumentDto[] };
   'GET /api/documents/:id': { params: { id: number }; response: DocumentDto };
   'POST /api/documents': { body: DocumentInput & { file: Blob }; response: DocumentDto };
   'PATCH /api/documents/:id': {
