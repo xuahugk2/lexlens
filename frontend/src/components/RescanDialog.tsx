@@ -22,9 +22,12 @@ function Summary({ result }: { result: RescanResponse }) {
 export function RescanDialog({
   onClose,
   onOpenDocument,
+  onFillIn,
 }: {
   onClose: () => void;
   onOpenDocument: (id: number) => void;
+  /** Starts filling in the documents that need details, one after another. */
+  onFillIn: () => void;
 }) {
   const rescan = useRescan();
   const started = useRef(false);
@@ -109,6 +112,16 @@ export function RescanDialog({
               </section>
             )}
             <div className="form-actions">
+              {result.added.length > 0 && (
+                <Button
+                  onClick={() => {
+                    onClose();
+                    onFillIn();
+                  }}
+                >
+                  Fill in details
+                </Button>
+              )}
               <Button variant="primary" onClick={onClose}>
                 Done
               </Button>
