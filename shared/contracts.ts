@@ -46,6 +46,12 @@ export interface HealthResponse {
   version: string; // MAJOR.MINOR.PATCH of the running app
 }
 
+// The full text of one unit (an Article, a page or the preamble), for copying.
+export interface UnitTextResponse {
+  unitId: number;
+  text: string; // starts with the heading line; lines are as laid out in the PDF
+}
+
 export interface DocumentTypeDto {
   id: number;
   code: string; // 'law' | 'decree' | 'circular' | 'decision' | 'resolution' | 'other'
@@ -163,6 +169,7 @@ export interface ApiEndpoints {
   'GET /api/health': { response: HealthResponse };
   'GET /api/facets': { response: FacetsResponse };
   'GET /api/search': { query: SearchParams; response: SearchResponse };
+  'GET /api/units/:id': { params: { id: number }; response: UnitTextResponse };
   'GET /api/documents/:id': { params: { id: number }; response: DocumentDto };
   'POST /api/documents': { body: DocumentInput & { file: Blob }; response: DocumentDto };
   'PATCH /api/documents/:id': {

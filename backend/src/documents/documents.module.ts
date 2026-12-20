@@ -7,6 +7,7 @@ import { DocumentsRepository } from './documents.repository';
 import { DocumentsService } from './documents.service';
 import { RescanService } from './rescan.service';
 import { RevealService } from './reveal.service';
+import { UnitsController } from './units.controller';
 import { SuggestionService } from './suggestion.service';
 
 @Global()
@@ -20,7 +21,7 @@ import { SuggestionService } from './suggestion.service';
       }),
     }),
   ],
-  controllers: [DocumentsController],
+  controllers: [DocumentsController, UnitsController],
   providers: [
     DocumentsRepository,
     DocumentsService,
