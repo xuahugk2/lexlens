@@ -45,12 +45,13 @@ describe('GET /api/search with scope=titles', () => {
     expect(labels(titles.body.items)).not.toContain('Điều 126');
   });
 
-  it('puts a title with the exact word before titles that only have a close spelling', async () => {
-    // "giật" is one letter away from "giết"; it is found, but after the exact word
-    const res = await search('giết', 'titles').expect(200);
-    const order = labels(res.body.items);
-    expect(order.slice(0, 2).sort()).toEqual(['Điều 123', 'Điều 128']);
-    expect(order[2]).toBe('Điều 127');
+  it('does not widen a word that exists to a close spelling, but still corrects a typo', async () => {
+    // "giật" is one letter from "giết" and occurs in a title: typing "giết" must not find it
+    const exact = await search('giết', 'titles').expect(200);
+    expect(labels(exact.body.items).sort()).toEqual(['Điều 123', 'Điều 128']);
+    // a word that occurs nowhere is still corrected
+    const typo = await search('giiết', 'titles').expect(200);
+    expect(labels(typo.body.items)).toEqual(expect.arrayContaining(['Điều 123', 'Điều 128']));
   });
 
   it('treats scope=all like no scope', async () => {
