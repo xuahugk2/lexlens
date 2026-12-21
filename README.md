@@ -48,6 +48,7 @@ Open http://127.0.0.1:3000. The backend serves the built frontend, so one comman
 
 - Type a few words in any order, with or without accents; small typos are tolerated (`xư phat`, `gieet nguoi`).
 - Put words in quotes to search them exactly, as one phrase: `"giết người"`.
+- To find an Article by its name, open the **Search in** chip (first under the search box) and choose **Article titles**: only Article titles are searched, so `giết` lists "Tội giết người" and not every Article that mentions killing in its text. Choose **Everything** to go back.
 - `Điều 5` or `dieu 5` puts that Article first; `71/2026` finds a document by its number.
 - If no Article has every word, the best matches are shown with how many words they match ("3 of 4").
 - The chips under the search box filter by type, issuing body, issued date (DD-MM-YYYY) and status; the sort menu switches between relevance and newest issued. All of it is kept in the address bar.
