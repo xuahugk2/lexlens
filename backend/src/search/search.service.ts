@@ -5,6 +5,7 @@ import type {
   MatchSource,
   SearchResponse,
   SearchResultItem,
+  SearchScope,
   UnitHit,
 } from '@shared/contracts';
 import { AppError } from '../common/app-error';
@@ -83,7 +84,7 @@ export class SearchService {
     } else if (parsed.terms.length === 0) {
       found = { rows: this.browseRows(docs), relaxed: false, highlightTerms: [], total: 0 };
     } else {
-      found = this.searchRows(docs, parsed);
+      found = this.searchRows(docs, parsed, p.scope ?? 'all');
       this.sortRows(found.rows, p.sort ?? 'relevance', found.relaxed);
     }
     const { rows, relaxed, highlightTerms } = found;
@@ -108,7 +109,9 @@ export class SearchService {
           unitId: s.id,
           kind: s.kind,
           pageNo: s.page_start,
-          snippet: makeSnippet(s.text, highlightTerms, { skipHeading: s.kind === 'article' }),
+          snippet: makeSnippet(s.text, highlightTerms, {
+            skipHeading: s.kind === 'article' && p.scope !== 'titles',
+          }),
         };
         if (s.label) unit.label = s.label;
         if (s.heading) unit.heading = s.heading;
@@ -138,7 +141,11 @@ export class SearchService {
       .map((doc) => ({ doc, score: 0, matchedIn: [], matched: 0, tier: 2 }));
   }
 
-  private searchRows(docs: Map<number, DocumentRow>, parsed: ParsedQuery): Found {
+  private searchRows(
+    docs: Map<number, DocumentRow>,
+    parsed: ParsedQuery,
+    scope: SearchScope,
+  ): Found {
     const terms = parsed.terms;
     const plain = terms.filter((t): t is Extract<QueryTerm, { kind: 'word' }> => t.kind === 'word');
     const phrases = terms.filter(
@@ -147,12 +154,18 @@ export class SearchService {
     const plainGroups = plain.map((t) => this.index.expand(t.text));
     const phraseGroups = phrases.flatMap((ph) => ph.words.map((w) => [w]));
     const total = terms.length;
+    const exact = new Set([...plain.map((t) => t.text), ...phraseGroups.flat()]);
 
-    const strictHits = this.index.searchGroups([...plainGroups, ...phraseGroups], 'all');
-    let rows = this.buildRows(docs, strictHits, phrases, plainGroups.length, null, total);
+    const strictHits = this.index.searchGroups(
+      [...plainGroups, ...phraseGroups],
+      'all',
+      scope,
+      exact,
+    );
+    let rows = this.buildRows(docs, strictHits, phrases, plainGroups.length, null, total, scope);
     let relaxed = false;
     if (rows.length < RELAX_BELOW && plain.length > 0 && total > 1) {
-      const hits = this.relaxedHits(plainGroups, phraseGroups);
+      const hits = this.relaxedHits(plainGroups, phraseGroups, scope, exact);
       const loose = this.buildRows(
         docs,
         hits,
@@ -160,6 +173,7 @@ export class SearchService {
         plainGroups.length,
         plainGroups.length,
         total,
+        scope,
       );
       if (loose.length > rows.length) {
         rows = loose;
@@ -167,7 +181,7 @@ export class SearchService {
       }
     }
 
-    this.addSpecialRows(docs, parsed, rows);
+    this.addSpecialRows(docs, parsed, rows, scope);
 
     // each query word with its expansions, each phrase as one entry
     const seen = new Set<string>();
@@ -185,11 +199,16 @@ export class SearchService {
   }
 
   /** Any plain word may match; every phrase word is still required. */
-  private relaxedHits(plainGroups: string[][], phraseGroups: string[][]): RawHit[] {
-    const any = this.index.searchGroups(plainGroups, 'any');
+  private relaxedHits(
+    plainGroups: string[][],
+    phraseGroups: string[][],
+    scope: SearchScope,
+    exact: ReadonlySet<string>,
+  ): RawHit[] {
+    const any = this.index.searchGroups(plainGroups, 'any', scope, exact);
     if (phraseGroups.length === 0) return any;
     const byId = new Map(any.map((h) => [h.id, h]));
-    return this.index.searchGroups(phraseGroups, 'all').map((h) => {
+    return this.index.searchGroups(phraseGroups, 'all', scope, exact).map((h) => {
       const extra = byId.get(h.id);
       return {
         ...h,
@@ -211,13 +230,17 @@ export class SearchService {
     plainCount: number,
     loosePlain: number | null,
     total: number,
+    scope: SearchScope,
   ): Row[] {
+    const titles = scope === 'titles';
     const texts = new Map<number, string>();
     if (phrases.length > 0) {
       const ids = hits.flatMap((h) =>
-        h.sectionId !== undefined && h.fields.has('text') ? [h.sectionId] : [],
+        h.sectionId !== undefined && h.fields.has(titles ? 'title' : 'text') ? [h.sectionId] : [],
       );
-      for (const s of this.repo.sectionsByIds(ids)) texts.set(s.id, normalizeForSearch(s.text));
+      for (const s of this.repo.sectionsByIds(ids)) {
+        texts.set(s.id, normalizeForSearch(titles ? `${s.label} ${s.heading}` : s.text));
+      }
     }
     const metaCache = new Map<number, string[]>();
     const metaOf = (doc: DocumentRow): string[] => {
@@ -251,7 +274,7 @@ export class SearchService {
     for (const hit of hits) {
       const doc = docs.get(hit.documentId);
       if (!doc) continue;
-      const isContent = hit.sectionId !== undefined && hit.fields.has('text');
+      const isContent = hit.sectionId !== undefined && hit.fields.has(titles ? 'title' : 'text');
       if (
         phrases.length > 0 &&
         !phrasesOk(doc, isContent ? texts.get(hit.sectionId as number) : undefined)
@@ -295,9 +318,14 @@ export class SearchService {
   }
 
   /** Document-number hits and exact "Điều N" units go to the front, once each. */
-  private addSpecialRows(docs: Map<number, DocumentRow>, parsed: ParsedQuery, rows: Row[]): void {
+  private addSpecialRows(
+    docs: Map<number, DocumentRow>,
+    parsed: ParsedQuery,
+    rows: Row[],
+    scope: SearchScope,
+  ): void {
     const total = parsed.terms.length;
-    if (parsed.numberQuery) {
+    if (parsed.numberQuery && scope !== 'titles') {
       const wanted = parsed.numberQuery;
       const hit = [...docs.values()].filter((d) =>
         normalizeForSearch(d.doc_number).includes(wanted),

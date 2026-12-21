@@ -1,11 +1,12 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import MiniSearch from 'minisearch';
+import type { SearchScope } from '@shared/contracts';
 import { DocumentsRepository } from '../documents/documents.repository';
 import { IndexingService } from '../indexing/indexing.service';
 import { normalizeForSearch, tokenize } from '../text/normalize';
 import { maxDistance, withinDistance } from './vocabulary';
 
-export type IndexField = 'text' | 'docNumber' | 'summary' | 'issuingBody' | 'signer';
+export type IndexField = 'text' | 'docNumber' | 'summary' | 'issuingBody' | 'signer' | 'title';
 
 export interface RawHit {
   id: string;
@@ -26,16 +27,21 @@ interface IndexRecord {
   summary: string;
   issuingBody: string;
   signer: string;
+  /** An Article's label and title ("Điều 123 Tội giết người"); empty for other units. */
+  title: string;
 }
 
-const FIELDS: IndexField[] = ['text', 'docNumber', 'summary', 'issuingBody', 'signer'];
+const CONTENT_FIELDS: IndexField[] = ['text', 'docNumber', 'summary', 'issuingBody', 'signer'];
+const FIELDS: IndexField[] = [...CONTENT_FIELDS, 'title'];
 const BOOST: Record<IndexField, number> = {
   text: 1,
   docNumber: 0.5,
   summary: 0.4,
   issuingBody: 0.3,
   signer: 0.3,
+  title: 1,
 };
+const EXACT_BOOST = 4;
 const BUILD_CHUNK = 25;
 export const MAX_EXPANSIONS = 10;
 const MIN_PREFIX = 3;
@@ -97,12 +103,13 @@ export class SearchIndexService implements OnApplicationBootstrap {
       signer: normalizeForSearch(doc.signer ?? ''),
     };
     const records: IndexRecord[] = [
-      { id: `d${id}`, documentId: id, sectionId: null, text: '', ...meta },
+      { id: `d${id}`, documentId: id, sectionId: null, text: '', title: '', ...meta },
       ...this.repo.sectionsOf(id).map((s): IndexRecord => ({
         id: `u${s.id}`,
         documentId: id,
         sectionId: s.id,
         text: normalizeForSearch(s.text),
+        title: s.kind === 'article' ? normalizeForSearch(`${s.label} ${s.heading}`) : '',
         ...meta,
       })),
     ];
@@ -186,7 +193,12 @@ export class SearchIndexService implements OnApplicationBootstrap {
    * Each group is the index words of one query term. `all`: every group must match; `any`: at
    * least one. Index words are matched exactly; the expansion was decided by `expand`.
    */
-  searchGroups(groups: string[][], mode: 'all' | 'any'): RawHit[] {
+  searchGroups(
+    groups: string[][],
+    mode: 'all' | 'any',
+    scope: SearchScope = 'all',
+    exact: ReadonlySet<string> = new Set(),
+  ): RawHit[] {
     const usable = groups.filter((g) => g.length > 0);
     if (usable.length === 0 || usable.length !== groups.length) return [];
     const groupOf = new Map<string, number[]>();
@@ -198,7 +210,15 @@ export class SearchIndexService implements OnApplicationBootstrap {
         combineWith: mode === 'all' ? 'AND' : 'OR',
         queries: groups.map((g) => ({ combineWith: 'OR', queries: g })),
       },
-      { prefix: false, fuzzy: false, boost: BOOST },
+      {
+        prefix: false,
+        fuzzy: false,
+        boost: BOOST,
+        fields: scope === 'titles' ? ['title'] : CONTENT_FIELDS,
+        // titles are short, so a rare near-spelling would outweigh the word actually typed
+        boostTerm:
+          scope === 'titles' ? (term: string) => (exact.has(term) ? EXACT_BOOST : 1) : undefined,
+      },
     );
     return results.map((r) => {
       const fields = new Set<IndexField>();
