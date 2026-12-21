@@ -178,6 +178,7 @@ Input: query `q`, optional filters, pagination, sort (`relevance` or `issued_des
 - **Flow:** run with all words required; if fewer than 3 results come back, rerun with any word allowed and rank by how many words matched, then proximity and field. Each result reports how many query words it matched (`termMatch`, always present when the search was relaxed). The response reports `termTotal` (the number of query terms used, a quoted phrase counting as one, after stop words and the 10-word limit) and `maxMatched` (the highest matched count over all results, not only the page fetched).
 - **Quoted phrases:** after MiniSearch returns candidates, each candidate's normalized text is re-checked from SQLite for the exact consecutive words, treating any run of spaces or line breaks between words as one space. The check is case- and accent-insensitive like the rest of search; a phrase is never dropped by the relaxed rerun (only the plain words around it are relaxed); the whole phrase is highlighted and returned in `highlightTerms` as one entry.
 - **Special queries:** a query that looks like a document number (digits and `/`, for example `71/2026`) first does a substring match on the normalized document number and puts those documents first. A query like "Điều 5" matches the label exactly (Article 5, not 51 or 500) and ranks those units first.
+- **Article titles only (`scope=titles`):** the query is matched only against each Article's label and title (the heading line, which is the first line of the Article, so a title that the PDF wraps onto a second line is matched only up to the wrap), through a separate `title` field in the same index. Everything else behaves as in a normal search (all words required then relaxed, prefix and fuzzy matching, accents, quoted phrases checked against the title only, "Điều N" exact first, filters, pagination), with three differences: only Article units are returned (no page units, preamble or document rows, and a document-number query adds nothing), a word typed exactly ranks above a close spelling of it, and the snippet starts at the title line instead of after it. A document without Articles never matches. With an empty query the scope has no effect.
 - **Results:** one row per matching unit (an Article, or a page for documents without Articles), ranked by relevance, each carrying its document's metadata; a document can appear in several rows. Pagination counts rows. A document that matches only by metadata (for example a document number) appears as one row with no unit and opens at page 1. With an empty query (browse mode) the rows are all documents that pass the filters, one row per document with no unit, newest first by default.
 - **Snippets:** cropped around the first match, matched words wrapped in `<mark>`, all other HTML escaped on the server so only `<mark>` survives.
 - **`highlightTerms`:** the query words plus the index words each of them expands to (fuzzy and prefix matches, at most 10 per query word), computed from the query alone so that it does not depend on which page of results was fetched. A quoted phrase is one entry.
@@ -214,7 +215,7 @@ When results come from the relaxed search, each row also says how many words it 
 
 ### Filters
 
-Document type, issuing body (searchable list from `/api/facets`), issued date range and status, each a chip in the filter row that opens a menu, plus a sort control. A chip with an active filter shows its value and a clear button, and filters live in the URL.
+Document type, issuing body (searchable list from `/api/facets`), issued date range and status, each a chip in the filter row that opens a menu, plus a sort control. The first chip, "Search in", chooses what the query is matched against: "Everything" (the default) or "Article titles"; with Article titles chosen the chip shows that and a clear button, and an empty result reads "No Article title matches '…'. Try fewer words or search everything." A chip with an active filter shows its value and a clear button, and filters live in the URL.
 
 ### Forms
 
@@ -261,7 +262,7 @@ All routes are under `/api` and use JSON unless noted. Errors always use `ApiErr
 
 ### Behaviour that both sides rely on
 
-- **Search parameters:** `q`, `typeId`, `issuingBody` (one value), `issuedFrom`, `issuedTo` (ISO dates), `status` (`upcoming` or `in_force`), `sort` (`relevance` or `issued_desc`), `page`, `pageSize`. Without `q` or with an empty `q` (browse mode) the response has one document row per document that passes the filters, sorted `issued_desc` unless told otherwise. The default sort is `relevance` when there is a query.
+- **Search parameters:** `q`, `typeId`, `issuingBody` (one value), `issuedFrom`, `issuedTo` (ISO dates), `status` (`upcoming` or `in_force`), `sort` (`relevance` or `issued_desc`), `scope` (`all`, the default, or `titles`), `page`, `pageSize`. Without `q` or with an empty `q` (browse mode) the response has one document row per document that passes the filters, sorted `issued_desc` unless told otherwise. The default sort is `relevance` when there is a query.
 - **Result paging:** the page loads further rows with "Show more Articles", which requests the next `page`; the list's page number is not kept in the URL.
 - **Asynchronous indexing:** `POST /api/documents` returns at once. While `GET /api/index/status` reports `pending > 0` or `rebuilding`, the page polls it every 1.5 seconds, then refetches the results, the facets and the open document. Upload, rescan and rebuild all use this one mechanism. During a rebuild, search keeps using the old index until the new one replaces it. If a rebuild fails, the old index stays and `lastRebuildError` is set.
 - **Editing:** `PATCH` accepts any subset of the document fields. Changing the type or the document number moves or renames the stored file (section 5).
@@ -436,6 +437,8 @@ export interface SuggestionResponse extends MetadataSuggestion {
   duplicateOf?: DocumentDto;  // set when the same PDF is already stored
 }
 
+export type SearchScope = 'all' | 'titles';
+
 export interface SearchParams {
   q?: string;                 // empty or absent: browse mode
   typeId?: number;
@@ -444,6 +447,7 @@ export interface SearchParams {
   issuedTo?: string;
   status?: EffectiveStatus;
   sort?: SortOrder;           // default: relevance with a query, issued_desc without
+  scope?: SearchScope;        // 'titles': only Article labels and titles are searched; default 'all'
   page?: number;
   pageSize?: number;
 }
@@ -524,7 +528,7 @@ export interface ApiEndpoints {
 
 ### Page URL
 
-One page, `/`, with all state in the query string: `q`, `typeId`, `issuingBody`, `issuedFrom`, `issuedTo`, `status` and `sort` (same names and values as the search parameters), plus `doc` (the open document's id) and `p` (the viewer's page, 1-based). Example: `/?q=giet+nguoi&doc=1&p=52`.
+One page, `/`, with all state in the query string: `q`, `typeId`, `issuingBody`, `issuedFrom`, `issuedTo`, `status`, `sort` and `in` (`titles` for Article titles only; the API parameter is `scope`) (same names and values as the search parameters), plus `doc` (the open document's id) and `p` (the viewer's page, 1-based). Example: `/?q=giet+nguoi&doc=1&p=52`.
 
 ### Other conventions
 

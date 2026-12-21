@@ -60,4 +60,20 @@ describe('url state', () => {
     const long = 'a'.repeat(900);
     expect(parsePageState(new URLSearchParams({ q: long })).q).toHaveLength(500);
   });
+
+  it('keeps "search in Article titles" under in=titles and sends it as scope', () => {
+    expect(parsePageState(new URLSearchParams('q=a&in=titles'))).toEqual({
+      q: 'a',
+      scope: 'titles',
+    });
+    expect(parsePageState(new URLSearchParams('q=a&in=everything'))).toEqual({ q: 'a' });
+    expect(toSearchParams({ q: 'a', scope: 'titles' }).get('in')).toBe('titles');
+    expect(toSearchParams({ q: 'a' }).has('in')).toBe(false);
+    expect(toApiSearchParams({ q: 'a', scope: 'titles' }, 1)).toEqual({
+      q: 'a',
+      scope: 'titles',
+      page: 1,
+    });
+    expect(toApiSearchParams({ q: 'a' }, 1)).toEqual({ q: 'a', page: 1 });
+  });
 });

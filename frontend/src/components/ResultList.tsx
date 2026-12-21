@@ -78,11 +78,13 @@ export function ResultList({
     const text =
       !browse && search.termTotal === 0
         ? `There are no searchable words in '${q}'. Try other words.`
-        : !browse
-          ? `No results for '${q}'. Try fewer words${filtered ? ' or clear a filter' : ''}.`
-          : filtered
-            ? 'No documents match these filters. Clear a filter or upload one.'
-            : 'No documents yet. Choose Upload document to add a PDF.';
+        : !browse && state.scope === 'titles'
+          ? `No Article title matches '${q}'. Try fewer words or search everything.`
+          : !browse
+            ? `No results for '${q}'. Try fewer words${filtered ? ' or clear a filter' : ''}.`
+            : filtered
+              ? 'No documents match these filters. Clear a filter or upload one.'
+              : 'No documents yet. Choose Upload document to add a PDF.';
     return (
       <p className="list-state" role="status">
         {text}

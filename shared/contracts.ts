@@ -104,6 +104,8 @@ export interface SuggestionResponse extends MetadataSuggestion {
   duplicateOf?: DocumentDto; // set when the same PDF is already stored
 }
 
+export type SearchScope = 'all' | 'titles';
+
 export interface SearchParams {
   q?: string; // empty or absent: browse mode
   typeId?: number;
@@ -112,6 +114,7 @@ export interface SearchParams {
   issuedTo?: string;
   status?: EffectiveStatus;
   sort?: SortOrder; // default: relevance with a query, issued_desc without
+  scope?: SearchScope; // 'titles': only Article labels and titles are searched; default 'all'
   page?: number;
   pageSize?: number;
 }

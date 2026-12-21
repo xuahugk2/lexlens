@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BodyFilter } from './BodyFilter';
 import { DateFilter } from './DateFilter';
+import { ScopeFilter } from './ScopeFilter';
 import { SortMenu } from './SortMenu';
 import { StatusFilter } from './StatusFilter';
 
@@ -100,5 +101,19 @@ describe('SortMenu', () => {
     await userEvent.click(screen.getByRole('button', { name: /Sort: Relevance/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Newest issued' }));
     expect(onChange).toHaveBeenCalledWith('issued_desc');
+  });
+});
+
+describe('ScopeFilter', () => {
+  it('chooses Article titles and goes back to everything', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<ScopeFilter value={undefined} onChange={onChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Search in' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Article titles' }));
+    expect(onChange).toHaveBeenCalledWith('titles');
+    rerender(<ScopeFilter value="titles" onChange={onChange} />);
+    expect(screen.getByRole('button', { name: /Article titles/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Search in everything' }));
+    expect(onChange).toHaveBeenCalledWith(undefined);
   });
 });
