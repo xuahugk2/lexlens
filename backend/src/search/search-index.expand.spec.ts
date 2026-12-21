@@ -37,6 +37,27 @@ describe('SearchIndexService expansion and groups', () => {
       expect(index.expand('quyen')[0]).toBe('quyen');
     });
 
+    it('leaves a word that is in the index alone, and corrects one that is not', async () => {
+      await indexed(app);
+      const other = await seedDocument(
+        app,
+        [
+          'QUỐC HỘI\nCăn cứ Hiến pháp nước Cộng hòa\nBan hành Bộ luật thử nghiệm với phần mở đầu đủ dài.',
+          'Điều 1. Tội giật tài sản\nNgười nào giật tài sản của người khác thì bị phạt tù theo quy định.',
+        ],
+        { docNumber: '2/2000/QH10' },
+      );
+      app.get(IndexingService).enqueue(other);
+      await app.get(IndexingService).idle();
+      // "giet" and "giat" are one letter apart and both occur: typing one must not pull in the other
+      expect(index.expand('giet')).not.toContain('giat');
+      expect(index.expand('giat')).not.toContain('giet');
+      // a word that occurs nowhere is still corrected to the closest ones
+      expect(index.expand('giiet')).toEqual(expect.arrayContaining(['giet']));
+      // longer words that start with it are still offered
+      expect(index.expand('hie')).toEqual(expect.arrayContaining(['hien', 'hieu']));
+    });
+
     it('expands a prefix of 3 or more letters and caps the list at 10', async () => {
       await indexed(app);
       expect(index.expand('hie')).toEqual(expect.arrayContaining(['hien', 'hieu']));

@@ -153,12 +153,14 @@ export class SearchIndexService implements OnApplicationBootstrap {
   /**
    * The index words a query word stands for: itself, close spellings (nearest first), then longer
    * words that start with it (most common first); at most 10. Words with digits stay exact.
+   * Close spellings are for typos only: a word that occurs in the index is not widened to its
+   * neighbours ("giết" does not pull in "giật" or "biết").
    */
   expand(word: string): string[] {
     const out: string[] = [];
     if (this.vocab.has(word)) out.push(word);
     if (!/\d/.test(word)) {
-      const max = maxDistance(word);
+      const max = this.vocab.has(word) ? 0 : maxDistance(word);
       const fuzzy: Array<{ w: string; d: number; n: number }> = [];
       const prefixed: Array<{ w: string; n: number }> = [];
       for (const [w, n] of this.vocab) {
