@@ -298,6 +298,7 @@ export function DocumentForm(props: Props) {
       title={editing ? 'Edit document' : 'Upload document'}
       onClose={onClose}
       closable={!pending}
+      docked={editing !== undefined}
     >
       <form className="doc-form" onSubmit={(e) => void submit(e)} noValidate>
         {banner && <Banner tone="danger">{banner}</Banner>}

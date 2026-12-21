@@ -195,6 +195,28 @@ mark {
 .ui-dialog-body {
   padding: 16px;
 }
+/* Wide screens: the edit form is a column over the results list, so the PDF stays readable. */
+.ui-dialog.is-docked {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  margin: 0;
+  width: min(500px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+}
+.ui-dialog.is-docked[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ui-dialog.is-docked .ui-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
   .ui-dialog[open] {
     animation: dialog-in 140ms ease-out;
@@ -203,6 +225,15 @@ mark {
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  .ui-dialog.is-docked[open] {
+    animation-name: dialog-dock-in;
+  }
+  @keyframes dialog-dock-in {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
     }
   }
 }

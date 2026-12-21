@@ -70,3 +70,31 @@ describe('DocumentForm (documents that need details)', () => {
     expect(fake.calls.some((c) => c.url.pathname === '/api/documents/needs-metadata')).toBe(false);
   });
 });
+
+describe('DocumentForm (docked beside the PDF)', () => {
+  const wide = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1024px)',
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+
+  it('editing sits beside the PDF on a wide screen', async () => {
+    wide();
+    fakeApi(routes());
+    mount();
+    expect(await screen.findByRole('dialog', { name: 'Edit document' })).toHaveClass('is-docked');
+  });
+
+  it('uploading stays a centred modal', async () => {
+    wide();
+    fakeApi(routes());
+    renderWithProviders(
+      <DocumentForm mode="upload" onDone={() => {}} onClose={() => {}} onOpenExisting={() => {}} />,
+    );
+    expect(await screen.findByRole('dialog', { name: 'Upload document' })).not.toHaveClass(
+      'is-docked',
+    );
+  });
+});
