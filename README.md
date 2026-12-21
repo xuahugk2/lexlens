@@ -46,7 +46,7 @@ Open http://127.0.0.1:3000. The backend serves the built frontend, so one comman
 
 ### Search tips
 
-- Type a few words in any order, with or without accents; small typos are tolerated (`xư phat`, `gieet nguoi`).
+- Type a few words in any order, with or without accents; a word that is misspelled and occurs nowhere is corrected (`xư phat`, `gieet nguoi`), while a word that does occur is searched as typed.
 - Put words in quotes to search them exactly, as one phrase: `"giết người"`.
 - To find an Article by its name, open the **Search in** chip (first under the search box) and choose **Article titles**: only Article titles are searched, so `giết` lists "Tội giết người" and not every Article that mentions killing in its text. Choose **Everything** to go back.
 - `Điều 5` or `dieu 5` puts that Article first; `71/2026` finds a document by its number.
