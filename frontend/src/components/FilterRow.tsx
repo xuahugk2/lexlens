@@ -2,6 +2,7 @@ import type { FacetsResponse } from '@shared/contracts';
 import type { PageState } from '../lib/url-state';
 import { BodyFilter } from './filters/BodyFilter';
 import { DateFilter } from './filters/DateFilter';
+import { ScopeFilter } from './filters/ScopeFilter';
 import { SortMenu } from './filters/SortMenu';
 import { StatusFilter } from './filters/StatusFilter';
 import { TypeFilter } from './TypeFilter';
@@ -20,6 +21,7 @@ export function FilterRow({
 }) {
   return (
     <div className="filter-row" inert={inert} role="group" aria-label="Filters">
+      <ScopeFilter value={state.scope} onChange={(scope) => onChange({ scope })} />
       <TypeFilter
         types={facets?.types ?? []}
         selectedId={state.typeId}

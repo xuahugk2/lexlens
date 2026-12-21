@@ -44,6 +44,20 @@ describe('ResultList', () => {
     ).toBeInTheDocument();
   });
 
+  it('says what to do when no Article title matches', async () => {
+    fakeApi({
+      'GET /api/search': {
+        json: searchResponse({ items: [], total: 0, totalDocuments: 0, maxMatched: 0 }),
+      },
+    });
+    renderWithProviders(<ResultList state={{ q: 'xư phat', scope: 'titles' }} onOpen={() => {}} />);
+    expect(
+      await screen.findByText(
+        "No Article title matches 'xư phat'. Try fewer words or search everything.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('says so when the query has no searchable word', async () => {
     fakeApi({
       'GET /api/search': {

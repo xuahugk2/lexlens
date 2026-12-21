@@ -61,6 +61,28 @@ describe('App shell', () => {
     expect(sent.some((p) => p.get('sort') === 'issued_desc')).toBe(true);
   });
 
+  it('searches Article titles only when asked, and keeps that in the URL', async () => {
+    const { calls } = fakeApi({
+      'GET /api/health': health(),
+      'GET /api/facets': { json: facets() },
+      'GET /api/search': { json: searchResponse() },
+      'GET /api/index/status': { json: IDLE },
+    });
+    mount('/?q=giet');
+    await userEvent.click(await screen.findByRole('button', { name: 'Search in' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Article titles' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('in=titles'));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.url.pathname === '/api/search' && c.url.searchParams.get('scope') === 'titles',
+        ),
+      ).toBe(true),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Search in everything' }));
+    await waitFor(() => expect(screen.getByTestId('where')).not.toHaveTextContent('in='));
+  });
+
   it('shows a banner while the index rebuilds and has a Rescan storage button', async () => {
     fakeApi({
       'GET /api/health': health(),
