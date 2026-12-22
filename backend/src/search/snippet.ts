@@ -24,6 +24,28 @@ function escapeRegExp(s: string): string {
 export interface SnippetOptions {
   /** Start after the first line (an Article heading) when something matches below it. */
   skipHeading?: boolean;
+  /** The heading as shown ("Điều 5. Title"), so a title the PDF wrapped over several lines is skipped whole. */
+  headingText?: string;
+}
+
+/** Index just past the line on which the heading ends (-1 when the text has no further line). */
+function headingEnd(full: string, headingText?: string): number {
+  let nl = full.indexOf('\n');
+  if (!headingText) return nl;
+  const want = headingText.replace(/\s/g, '').length;
+  let seen = 0;
+  let pos = 0;
+  while (pos < full.length) {
+    const end = full.indexOf('\n', pos);
+    const line = end < 0 ? full.slice(pos) : full.slice(pos, end);
+    seen += line.replace(/\s/g, '').length;
+    if (seen >= want || end < 0) {
+      nl = end;
+      break;
+    }
+    pos = end + 1;
+  }
+  return nl;
 }
 
 function termPattern(term: string): string {
@@ -40,7 +62,7 @@ export function makeSnippet(
   const full = toNfc(text);
   let body = full;
   if (opts.skipHeading) {
-    const nl = full.indexOf('\n');
+    const nl = headingEnd(full, opts.headingText);
     if (nl >= 0) {
       const rest = normalizeForSearch(full.slice(nl + 1).replace(/\s/g, ' '));
       const hit = terms.some((t) =>

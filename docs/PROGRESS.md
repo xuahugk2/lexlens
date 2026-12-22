@@ -101,6 +101,7 @@ Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanRespons
 | 0.11.0  | #15 | "Search in" chip: search only Article titles                           |
 | 0.11.1  | #16 | Search no longer widens a word that exists to close spellings of it    |
 | 0.12.0  | #17 | `npm run backup` makes a safe backup while the app is running          |
+| 0.12.1  | #18 | Wrapped Article titles are joined into one title                       |
 
 The rules are in the README ("Versioning"). The first four rows were numbered afterwards; their branch types were assumed to be `feat`.
 

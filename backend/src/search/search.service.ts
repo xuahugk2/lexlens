@@ -111,6 +111,7 @@ export class SearchService {
           pageNo: s.page_start,
           snippet: makeSnippet(s.text, highlightTerms, {
             skipHeading: s.kind === 'article' && p.scope !== 'titles',
+            headingText: `${s.label}. ${s.heading}`,
           }),
         };
         if (s.label) unit.label = s.label;

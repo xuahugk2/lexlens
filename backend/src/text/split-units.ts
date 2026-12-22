@@ -75,6 +75,22 @@ interface Segment {
   lines: Line[];
 }
 
+const MAX_TITLE_CONTINUATIONS = 3;
+
+/**
+ * An Article title the PDF wrapped continues on the next lines, which start in lower case.
+ * Body lines start with a capital, a number ("1.") or a lettered point ("a)"), so they stop it.
+ */
+function fullHeading(seg: Segment): string {
+  const parts = [(seg.heading?.[3] ?? '').trim()];
+  for (const line of seg.lines.slice(1, 1 + MAX_TITLE_CONTINUATIONS)) {
+    const t = line.text.trim();
+    if (!/^\p{Ll}/u.test(t) || /^\p{Ll}\)/u.test(t)) break;
+    parts.push(t);
+  }
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
 export function splitIntoUnits(pages: string[]): UnitDraft[] {
   const cleaned = stripPageNoise(pages);
   const all: Line[] = cleaned.flatMap((pl, idx) => pl.map((text) => ({ text, page: idx + 1 })));
@@ -119,7 +135,7 @@ export function splitIntoUnits(pages: string[]): UnitDraft[] {
     return {
       kind: seg.heading ? 'article' : 'preamble',
       label: seg.heading ? `Điều ${seg.heading[1]}${seg.heading[2]}` : '',
-      heading: seg.heading ? (seg.heading[3] ?? '').trim() : '',
+      heading: seg.heading ? fullHeading(seg) : '',
       pageStart: first.page,
       pageEnd: last.page,
       ordinal: i + 1,

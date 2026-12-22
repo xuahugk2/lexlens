@@ -34,4 +34,15 @@ describe('makeSnippet', () => {
     const s = makeSnippet('người\nnguoi giết nguoidung', ['nguoi']);
     expect(s).toBe('<mark>người</mark> <mark>nguoi</mark> giết nguoidung');
   });
+
+  it('skips every line of a wrapped title when it is given the title', () => {
+    const text =
+      'Điều 5. Hiệu lực trên lãnh\nthổ nước Việt Nam\n1. Bộ luật có hiệu lực đối với mọi người.';
+    expect(
+      makeSnippet(text, ['hieu'], {
+        skipHeading: true,
+        headingText: 'Điều 5. Hiệu lực trên lãnh thổ nước Việt Nam',
+      }),
+    ).toBe('1. Bộ luật có <mark>hiệu</mark> lực đối với mọi người.');
+  });
 });
