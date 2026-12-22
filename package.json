@@ -1,6 +1,6 @@
 {
   "name": "lexlens",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "private": true,
   "workspaces": [
     "backend",
@@ -14,7 +14,8 @@
     "build": "npm run build -w backend && npm run build -w frontend",
     "test": "npm test -w backend && npm test -w frontend",
     "dev": "concurrently -n backend,frontend \"npm run dev -w backend\" \"npm run dev -w frontend\"",
-    "migrate": "npm run migrate -w backend"
+    "migrate": "npm run migrate -w backend",
+    "backup": "npm run backup -w backend --"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",

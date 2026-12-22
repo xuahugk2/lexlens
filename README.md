@@ -138,4 +138,18 @@ Each version change gets one line in `docs/PROGRESS.md`. Tags and releases on Gi
 
 ## Backups
 
-Back up `data/` and `storage/documents/`. Nothing else is needed.
+Back up `data/` and `storage/documents/`. Nothing else is needed. Do not copy `data/` by hand while the app is running: the database is in WAL mode and a plain copy can be incomplete. Use the command instead, which is safe while the app runs:
+
+```
+npm run build        # once, if you have not built since the last update
+npm run backup -- D:\Backups
+```
+
+It creates `D:\Backups\lexlens-backup-2026-12-22-053007\` (the date and time of the backup) holding `lexlens.db` and `documents\`, and prints the number of documents, the number of PDFs and the size. Every run makes a new folder and nothing is overwritten. The folder you name must exist and must be outside the project. Keep copies on another disk or a cloud folder, because a backup on the same disk does not survive that disk failing.
+
+**Restore** (this replaces what the app has now, so do it only when you mean to):
+
+1. Stop the app.
+2. Rename the current `data/` and `storage/documents/` folders (for example to `data-old` and `documents-old`) so that nothing is lost if you change your mind.
+3. Make a new `data/` folder and copy `lexlens.db` from the backup into it; copy the backup's `documents\` folder to `storage\documents\`.
+4. Start the app. The search index is rebuilt from the database on start, and **Rebuild search index** in the More menu is there if results look stale.
