@@ -44,6 +44,23 @@ describe('unwrapLines', () => {
 const DOC = { summary: 'Bộ luật Hình sự', docNumber: '100/2015/QH13' };
 
 describe('formatForCopy', () => {
+  it('uses the whole title when the PDF wrapped it over two lines', () => {
+    const out = formatForCopy({
+      text: 'Điều 22. Tội cố ý gây thương tích hoặc gây tổn hại\nsức khỏe của người khác\n1. Người nào cố ý gây thương tích.',
+      unit: {
+        kind: 'article',
+        label: 'Điều 22',
+        heading: 'Tội cố ý gây thương tích hoặc gây tổn hại sức khỏe của người khác',
+        pageNo: 9,
+      },
+      document: DOC,
+    });
+    expect(out.split('\n').slice(0, 2)).toEqual([
+      'Điều 22. Tội cố ý gây thương tích hoặc gây tổn hại sức khỏe của người khác',
+      '1. Người nào cố ý gây thương tích.',
+    ]);
+  });
+
   it('puts the heading on its own line, the body under it and a source line last', () => {
     const out = formatForCopy({
       text: 'Điều 123. Tội giết\nngười\n1. Người nào giết\nngười thì bị phạt tù.',
