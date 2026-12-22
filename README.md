@@ -138,7 +138,7 @@ Each version change gets one line in `docs/PROGRESS.md`. Tags and releases on Gi
 
 ## Backups
 
-Back up `data/` and `storage/documents/`. Nothing else is needed. Do not copy `data/` by hand while the app is running: the database is in WAL mode and a plain copy can be incomplete. Use the command instead, which is safe while the app runs:
+Back up `data/` and `storage/documents/`. Nothing else is needed. Do not copy `data/` by hand while the app is running: the database is in WAL mode and a plain copy can be incomplete. Use the command instead, which is safe while the app runs (the same backup is also in the app: More → "Back up…", type the folder and press Back up):
 
 ```
 npm run build        # once, if you have not built since the last update

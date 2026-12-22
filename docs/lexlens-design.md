@@ -148,7 +148,7 @@ Seed `document_types`:
 
 The Resolution color is the designer's choice; the others are fixed. Colors brighten slightly in dark mode.
 
-Source of truth: the PDF files plus the `documents` rows. Back up the data file and `storage/documents`; nothing else. `npm run backup -- <folder>` does it while the app is running: it writes a new `lexlens-backup-YYYY-MM-DD-HHMMSS` folder under `<folder>` holding `lexlens.db` (copied with SQLite's own backup, as one file, and checked with an integrity check) and `documents/` (every stored PDF), prints the document count, the PDF count and the size, never overwrites an earlier backup, removes a half-written one on failure, and refuses a target inside the project, the data folder or the storage folder, or one that does not exist. A relative `<folder>` is read from where the command was typed. Restoring is manual (see the README). Data file location: `DATA_DIR` (default `./data`).
+Source of truth: the PDF files plus the `documents` rows. Back up the data file and `storage/documents`; nothing else. `npm run backup -- <folder>` does it while the app is running: it writes a new `lexlens-backup-YYYY-MM-DD-HHMMSS` folder under `<folder>` holding `lexlens.db` (copied with SQLite's own backup, as one file, and checked with an integrity check) and `documents/` (every stored PDF), prints the document count, the PDF count and the size, never overwrites an earlier backup, removes a half-written one on failure, and refuses a target inside the project, the data folder or the storage folder, or one that does not exist. A relative `<folder>` is read from where the command was typed. The same backup is available from More → "Back up…": the dialog asks for the folder (a path with surrounding quotes or spaces is cleaned, and the last folder used is remembered by the browser), shows where the backup went with the document count, the PDF count and the size, and has an "Open folder" button that shows that backup in Explorer. Restoring is manual (see the README). Data file location: `DATA_DIR` (default `./data`).
 
 ## 7. Indexing pipeline
 
@@ -257,6 +257,8 @@ All routes are under `/api` and use JSON unless noted. Errors always use `ApiErr
 | `GET /api/documents/needs-metadata` | none | `200 DocumentDto[]`, oldest first | Edit form and "Fill in details": which document comes next |
 | `GET /api/documents/:id/metadata-suggestion` | none | `200 MetadataSuggestion` | Edit form of a document that "Needs metadata" |
 | `POST /api/documents/rescan` | none | `200 RescanResponse` | "Rescan storage" |
+| `POST /api/backup` | `{ folder }` | `201 BackupResponse` | "Back up…" |
+| `POST /api/backup/reveal` | none | `204` | "Open folder" in the Back up dialog (opens the last backup this server made; no path is accepted) |
 | `POST /api/index/rebuild` | none | `202 IndexStatusResponse` | "Rebuild search index" |
 | `GET /api/index/status` | none | `200 IndexStatusResponse` | Polling after an upload, a rescan or a rebuild |
 
@@ -284,6 +286,7 @@ The page branches on `ApiError.code`, never on the message text.
 | `FILE_MISSING` | 404 | The row exists but the PDF is not on disk | "The PDF file is missing from storage. Run Rescan storage." |
 | `INDEX_LOADING` | 503 | Search was requested before the index was built | Shows "Search index is loading" and retries every second |
 | `REVEAL_UNSUPPORTED` | 501 | "Open folder" on a system other than Windows | Shows the message |
+| `BACKUP_FAILED` | 400 | The backup folder is missing, inside the project, `data` or `storage`, or the copy failed its checks | Message above the folder field |
 | `FOREIGN_ORIGIN` | 403 | The `Origin` or `Host` check failed (section 11) | Shows the message |
 | `INDEX_BUSY` | 409 | A rebuild or a rescan is requested while a rebuild is running | Shows the message and keeps polling |
 
@@ -353,7 +356,7 @@ export type SortOrder = 'relevance' | 'issued_desc';
 export type ApiErrorCode =
   | 'VALIDATION_FAILED' | 'NOT_A_PDF' | 'FILE_TOO_LARGE' | 'DUPLICATE_FILE'
   | 'DUPLICATE_NUMBER' | 'NOT_FOUND' | 'FILE_MISSING' | 'INDEX_LOADING'
-  | 'REVEAL_UNSUPPORTED' | 'FOREIGN_ORIGIN' | 'INDEX_BUSY';
+  | 'REVEAL_UNSUPPORTED' | 'BACKUP_FAILED' | 'FOREIGN_ORIGIN' | 'INDEX_BUSY';
 
 export interface ApiError {
   statusCode: number;
@@ -491,6 +494,9 @@ export interface UnitTextResponse {
   text: string;               // the unit's full text as stored, heading line first
 }
 
+export interface BackupRequest { folder: string }
+export interface BackupResponse { folder: string; documents: number; files: number; bytes: number }
+
 export interface RescanResponse {
   added: DocumentDto[];       // new files found, flagged needsMetadata
   alreadyIndexed: number;
@@ -521,6 +527,8 @@ export interface ApiEndpoints {
   'POST /api/documents/suggestion': { body: { file: Blob }; response: SuggestionResponse };
   'GET /api/documents/:id/metadata-suggestion': { params: { id: number }; response: MetadataSuggestion };
   'POST /api/documents/rescan': { response: RescanResponse };
+  'POST /api/backup': { body: BackupRequest; response: BackupResponse };
+  'POST /api/backup/reveal': { response: void };
   'POST /api/index/rebuild': { response: IndexStatusResponse };
   'GET /api/index/status': { response: IndexStatusResponse };
 }
