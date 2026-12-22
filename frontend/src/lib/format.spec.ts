@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relaxedLine, resultsLine } from './format';
+import { formatBytes, relaxedLine, resultsLine } from './format';
 
 describe('format', () => {
   it('counts results and documents with plural forms', () => {
@@ -13,5 +13,14 @@ describe('format', () => {
     expect(relaxedLine(4, 4)).toBe(
       'Not every word was required; results are ordered by how many words they match.',
     );
+  });
+});
+
+describe('formatBytes', () => {
+  it('shows bytes, KB, MB and GB with one decimal from 1 KB up', () => {
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1536)).toBe('1.5 KB');
+    expect(formatBytes(1_572_864)).toBe('1.5 MB');
+    expect(formatBytes(3 * 1024 ** 3)).toBe('3.0 GB');
   });
 });

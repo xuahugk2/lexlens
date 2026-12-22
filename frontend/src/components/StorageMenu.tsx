@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useHealth } from '../hooks/useHealth';
 import { useRebuild } from '../hooks/useRebuild';
+import { BackupDialog } from './BackupDialog';
 import { FilterMenu } from './filters/FilterMenu';
 import { Banner } from './ui/Banner';
 import { Button } from './ui/Button';
@@ -47,11 +48,21 @@ function VersionLine() {
 /** Rarely used storage actions, kept out of the everyday buttons. */
 export function StorageMenu() {
   const [rebuilding, setRebuilding] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
   return (
     <>
       <FilterMenu label="More" menuLabel="More actions" align="end">
         {(close) => (
           <>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setBackingUp(true);
+              }}
+            >
+              Back up…
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -65,6 +76,7 @@ export function StorageMenu() {
           </>
         )}
       </FilterMenu>
+      {backingUp && <BackupDialog onClose={() => setBackingUp(false)} />}
       {rebuilding && <RebuildDialog onClose={() => setRebuilding(false)} />}
     </>
   );

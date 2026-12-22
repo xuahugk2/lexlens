@@ -29,6 +29,14 @@ describe('StorageMenu', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('opens the Back up dialog from the menu', async () => {
+    fakeApi({});
+    renderWithProviders(<StorageMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back up…' }));
+    expect(screen.getByRole('dialog', { name: 'Back up' })).toBeInTheDocument();
+  });
+
   it('does nothing when cancelled', async () => {
     const fake = fakeApi({});
     renderWithProviders(<StorageMenu />);
