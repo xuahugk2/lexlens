@@ -1,6 +1,6 @@
 {
   "name": "lexlens-frontend",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.1",
