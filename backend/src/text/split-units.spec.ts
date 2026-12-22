@@ -19,7 +19,7 @@ describe('splitIntoUnits', () => {
 
   it('splits a heading with no space after the full stop', () => {
     const units = splitIntoUnits([
-      'Điều 126. A\nx\nĐiều 127.Thông báo về việc giữ người\ny\nĐiều 128. C\nz',
+      'Điều 126. A\nx\nĐiều 127.Thông báo về việc giữ người\nNội dung\nĐiều 128. C\nz',
     ]);
     const u = units.find((x) => x.label === 'Điều 127');
     expect(u?.heading).toBe('Thông báo về việc giữ người');
@@ -117,6 +117,52 @@ describe('splitIntoUnits', () => {
       splitIntoUnits(['Điều 1. A\na\nĐiều 2. B\nb\nĐiều 3. C\nc']).map((u) => u.kind),
     );
     expect(kinds.has('page')).toBe(false);
+  });
+});
+
+describe('splitIntoUnits: titles wrapped over several lines', () => {
+  const heading = (page: string, label = 'Điều 5') =>
+    splitIntoUnits([page]).find((u) => u.label === label)?.heading;
+  const filler = 'Điều 1. A\nx\nĐiều 2. B\ny\nĐiều 3. C\nz\n';
+
+  it('joins the lines of a title that the PDF wrapped', () => {
+    const page = `${filler}Điều 5. Hiệu lực của Bộ luật đối với hành vi phạm tội trên lãnh\nthổ nước Cộng hòa\n1. Bộ luật được áp dụng.`;
+    expect(heading(page)).toBe(
+      'Hiệu lực của Bộ luật đối với hành vi phạm tội trên lãnh thổ nước Cộng hòa',
+    );
+  });
+
+  it('keeps the text unchanged, wrapped lines and all', () => {
+    const page = `${filler}Điều 5. Trách nhiệm của cơ quan trong\nđấu tranh phòng, chống\n1. Nội dung.`;
+    const u = splitIntoUnits([page]).find((x) => x.label === 'Điều 5');
+    expect(u?.text).toBe(
+      'Điều 5. Trách nhiệm của cơ quan trong\nđấu tranh phòng, chống\n1. Nội dung.',
+    );
+  });
+
+  it('follows a title over three lines', () => {
+    const page = `${filler}Điều 5. Một tên rất dài gồm nhiều\nphần nối tiếp nhau và còn\ndài thêm nữa\nNgười nào làm điều đó thì bị phạt.`;
+    expect(heading(page)).toBe('Một tên rất dài gồm nhiều phần nối tiếp nhau và còn dài thêm nữa');
+  });
+
+  it('stops at a numbered item, a lettered point, or a line that starts with a capital', () => {
+    expect(heading(`${filler}Điều 5. Tên ngắn\n1. Nội dung`)).toBe('Tên ngắn');
+    expect(heading(`${filler}Điều 5. Tên ngắn\na) điểm đầu`)).toBe('Tên ngắn');
+    expect(heading(`${filler}Điều 5. Tên ngắn\nđ) điểm đ`)).toBe('Tên ngắn');
+    expect(heading(`${filler}Điều 5. Tên ngắn\nNgười nào làm điều đó.`)).toBe('Tên ngắn');
+    expect(heading(`${filler}Điều 5. Tên ngắn\n- gạch đầu dòng`)).toBe('Tên ngắn');
+  });
+
+  it('takes at most three more lines, so a body that starts in lower case is not swallowed', () => {
+    const page = `${filler}Điều 5. Tên\nmột\nhai\nba\nbốn dòng thân bài`;
+    expect(heading(page)).toBe('Tên một hai ba');
+  });
+
+  it('still treats a bodyless run as a table of contents', () => {
+    const toc = 'Điều 1. Phạm vi\nĐiều 2. Giải thích từ ngữ\nĐiều 3. Nguyên tắc\n';
+    const body =
+      'Điều 1. Phạm vi\nNội dung một\nĐiều 2. Giải thích\nNội dung hai\nĐiều 3. Nguyên tắc\nNội dung ba';
+    expect(splitIntoUnits([toc, body]).map((u) => u.label)).toEqual(['Điều 1', 'Điều 2', 'Điều 3']);
   });
 });
 
