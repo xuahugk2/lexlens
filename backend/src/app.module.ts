@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { AppConfig } from './config/app-config';
+import { BackupModule } from './backup/backup.module';
 import { DatabaseModule } from './database/database.module';
 import { DocumentsModule } from './documents/documents.module';
 import { IndexingModule } from './indexing/indexing.module';
@@ -21,6 +22,7 @@ export class AppModule {
         IndexingModule,
         SearchModule,
         HealthModule,
+        BackupModule,
       ],
     };
   }

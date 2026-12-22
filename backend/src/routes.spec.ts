@@ -3,25 +3,29 @@ import type { ApiEndpoints } from '@shared/contracts';
 import { createTestApp } from './test-support/test-app';
 
 /** Which phase implements each route of the contract. A new contract key fails to compile until listed. */
-const PHASE: Record<keyof ApiEndpoints, '1a' | '1b' | '3' | '5a' | '5b' | '5c' | 'copy' | 'next'> =
-  {
-    'GET /api/health': '1a',
-    'GET /api/facets': '1b',
-    'GET /api/search': '1b',
-    'GET /api/documents/:id': '1b',
-    'POST /api/documents': '1b',
-    'PATCH /api/documents/:id': '1b',
-    'DELETE /api/documents/:id': '1b',
-    'GET /api/documents/:id/file': '1b',
-    'POST /api/documents/:id/reveal': '3',
-    'POST /api/documents/suggestion': '5a',
-    'GET /api/documents/:id/metadata-suggestion': '5a',
-    'POST /api/documents/rescan': '5b',
-    'POST /api/index/rebuild': '5c',
-    'GET /api/units/:id': 'copy',
-    'GET /api/documents/needs-metadata': 'next',
-    'GET /api/index/status': '1b',
-  };
+const PHASE: Record<
+  keyof ApiEndpoints,
+  '1a' | '1b' | '3' | '5a' | '5b' | '5c' | 'copy' | 'next' | 'backup'
+> = {
+  'GET /api/health': '1a',
+  'GET /api/facets': '1b',
+  'GET /api/search': '1b',
+  'GET /api/documents/:id': '1b',
+  'POST /api/documents': '1b',
+  'PATCH /api/documents/:id': '1b',
+  'DELETE /api/documents/:id': '1b',
+  'GET /api/documents/:id/file': '1b',
+  'POST /api/documents/:id/reveal': '3',
+  'POST /api/documents/suggestion': '5a',
+  'GET /api/documents/:id/metadata-suggestion': '5a',
+  'POST /api/documents/rescan': '5b',
+  'POST /api/index/rebuild': '5c',
+  'GET /api/units/:id': 'copy',
+  'GET /api/documents/needs-metadata': 'next',
+  'GET /api/index/status': '1b',
+  'POST /api/backup': 'backup',
+  'POST /api/backup/reveal': 'backup',
+};
 
 interface Layer {
   route?: { path: string; methods: Record<string, boolean> };
@@ -44,7 +48,9 @@ describe('route table', () => {
     const { app } = await createTestApp();
     try {
       const expected = Object.entries(PHASE)
-        .filter(([, phase]) => ['1a', '1b', '3', '5a', '5b', '5c', 'copy', 'next'].includes(phase))
+        .filter(([, phase]) =>
+          ['1a', '1b', '3', '5a', '5b', '5c', 'copy', 'next', 'backup'].includes(phase),
+        )
         .map(([key]) => key)
         .sort();
       const actual = registeredRoutes(app)

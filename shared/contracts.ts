@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | 'FILE_MISSING'
   | 'INDEX_LOADING'
   | 'REVEAL_UNSUPPORTED'
+  | 'BACKUP_FAILED'
   | 'FOREIGN_ORIGIN'
   | 'INDEX_BUSY';
 
@@ -161,6 +162,17 @@ export interface RescanResponse {
   missingFiles: DocumentDto[]; // rows whose PDF is no longer on disk (never deleted automatically)
 }
 
+export interface BackupRequest {
+  folder: string; // an existing folder on this computer; the backup goes into a new sub-folder
+}
+
+export interface BackupResponse {
+  folder: string; // the new sub-folder holding this backup
+  documents: number;
+  files: number; // PDFs copied
+  bytes: number;
+}
+
 export interface IndexStatusResponse {
   pending: number; // documents still waiting for or in indexing
   rebuilding: boolean;
@@ -190,6 +202,8 @@ export interface ApiEndpoints {
     response: MetadataSuggestion;
   };
   'POST /api/documents/rescan': { response: RescanResponse };
+  'POST /api/backup': { body: BackupRequest; response: BackupResponse };
+  'POST /api/backup/reveal': { response: void };
   'POST /api/index/rebuild': { response: IndexStatusResponse };
   'GET /api/index/status': { response: IndexStatusResponse };
 }
