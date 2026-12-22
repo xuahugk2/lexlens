@@ -1,6 +1,6 @@
 {
   "name": "lexlens-backend",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "private": true,
   "dependencies": {
     "@nestjs/common": "^11.2.12",
@@ -38,6 +38,7 @@
     "start": "node dist/backend/src/main",
     "dev": "nest start --watch",
     "test": "jest",
-    "migrate": "npm run build && node dist/backend/src/database/migrate-cli.js"
+    "migrate": "npm run build && node dist/backend/src/database/migrate-cli.js",
+    "backup": "node dist/backend/src/backup/backup-cli.js"
   }
 }

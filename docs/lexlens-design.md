@@ -148,7 +148,7 @@ Seed `document_types`:
 
 The Resolution color is the designer's choice; the others are fixed. Colors brighten slightly in dark mode.
 
-Source of truth: the PDF files plus the `documents` rows. Back up the data file and `storage/documents`; nothing else. Data file location: `DATA_DIR` (default `./data`).
+Source of truth: the PDF files plus the `documents` rows. Back up the data file and `storage/documents`; nothing else. `npm run backup -- <folder>` does it while the app is running: it writes a new `lexlens-backup-YYYY-MM-DD-HHMMSS` folder under `<folder>` holding `lexlens.db` (copied with SQLite's own backup, as one file, and checked with an integrity check) and `documents/` (every stored PDF), prints the document count, the PDF count and the size, never overwrites an earlier backup, removes a half-written one on failure, and refuses a target inside the project, the data folder or the storage folder, or one that does not exist. A relative `<folder>` is read from where the command was typed. Restoring is manual (see the README). Data file location: `DATA_DIR` (default `./data`).
 
 ## 7. Indexing pipeline
 
