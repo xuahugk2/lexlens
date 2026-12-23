@@ -1,9 +1,11 @@
 import type { RescanResponse } from '@shared/contracts';
 import { useEffect, useRef } from 'react';
 import { useRescan } from '../hooks/useRescan';
+import { useStrays } from '../hooks/useStrays';
 import { Banner } from './ui/Banner';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
+import { TrashIcon } from './ui/TrashIcon';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -15,6 +17,41 @@ function Summary({ result }: { result: RescanResponse }) {
         ? `No new files. ${plural(result.alreadyIndexed, 'document', 'documents')} already indexed.`
         : `${plural(found, 'document', 'documents')} added. ${result.alreadyIndexed} already indexed.`}
     </p>
+  );
+}
+
+function StrayRow({
+  path,
+  detail,
+  reason,
+  disabled,
+  onDelete,
+}: {
+  path: string;
+  detail: string;
+  reason: string | undefined;
+  disabled: boolean;
+  onDelete: () => void;
+}) {
+  return (
+    <li className="stray-row">
+      <div className="stray-line">
+        <div className="stray-name">
+          <span className="stray-path">{path}</span>
+          <span className="stray-detail">{detail}</span>
+        </div>
+        <Button
+          className="stray-delete"
+          aria-label={`Delete ${path}`}
+          title="Delete"
+          disabled={disabled}
+          onClick={onDelete}
+        >
+          <TrashIcon />
+        </Button>
+      </div>
+      {reason && <p className="stray-reason">{reason}</p>}
+    </li>
   );
 }
 
@@ -30,6 +67,7 @@ export function RescanDialog({
   onFillIn: () => void;
 }) {
   const rescan = useRescan();
+  const strays = useStrays(rescan.data);
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
@@ -97,6 +135,49 @@ export function RescanDialog({
                 </ul>
               </section>
             )}
+            {strays.copies.length > 0 && (
+              <section>
+                <p>
+                  These PDFs have the same content as a stored document, so they were not added.
+                </p>
+                <ul className="rescan-list">
+                  {strays.copies.map((c) => (
+                    <StrayRow
+                      key={c.path}
+                      path={c.path}
+                      detail={`Same content as ${c.duplicateOf.docNumber}`}
+                      reason={strays.reasons[c.path]}
+                      disabled={strays.busy || strays.pending !== null}
+                      onDelete={() => strays.ask([c.path])}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {strays.folders.length > 0 && (
+              <section>
+                <p>
+                  Only PDFs directly inside a type folder are added. These folders hold more files,
+                  so none of them were added.
+                </p>
+                <ul className="rescan-list">
+                  {strays.folders.map((f) => (
+                    <StrayRow
+                      key={f.path}
+                      path={f.path}
+                      detail={plural(f.files, 'file', 'files')}
+                      reason={strays.reasons[f.path]}
+                      disabled={strays.busy || strays.pending !== null}
+                      onDelete={() => strays.ask([f.path])}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {strays.deletedCount > 0 && (
+              <p role="status">Deleted {plural(strays.deletedCount, 'item', 'items')}.</p>
+            )}
+            {strays.error && <Banner tone="danger">{strays.error.message}</Banner>}
             {result.missingFiles.length > 0 && (
               <section>
                 <p>The PDF is no longer on disk for these documents. They were not deleted.</p>
@@ -111,21 +192,40 @@ export function RescanDialog({
                 </ul>
               </section>
             )}
-            <div className="form-actions">
-              {result.added.length > 0 && (
-                <Button
-                  onClick={() => {
-                    onClose();
-                    onFillIn();
-                  }}
-                >
-                  Fill in details
+            {strays.pending ? (
+              <div className="form-actions stray-confirm">
+                <p>{strays.question}</p>
+                <Button onClick={strays.keep}>Keep</Button>
+                <Button variant="danger" onClick={strays.confirm}>
+                  Delete
                 </Button>
-              )}
-              <Button variant="primary" onClick={onClose}>
-                Done
-              </Button>
-            </div>
+              </div>
+            ) : (
+              <div className="form-actions">
+                {strays.total > 0 && (
+                  <Button
+                    variant="danger"
+                    disabled={strays.busy}
+                    onClick={() => strays.ask(strays.allPaths())}
+                  >
+                    Delete all ({strays.total})
+                  </Button>
+                )}
+                {result.added.length > 0 && (
+                  <Button
+                    onClick={() => {
+                      onClose();
+                      onFillIn();
+                    }}
+                  >
+                    Fill in details
+                  </Button>
+                )}
+                <Button variant="primary" onClick={onClose}>
+                  Done
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>

@@ -6,6 +6,7 @@ import { DocumentsController } from './documents.controller';
 import { DocumentsRepository } from './documents.repository';
 import { DocumentsService } from './documents.service';
 import { RescanService } from './rescan.service';
+import { StrayFilesService } from './stray-files.service';
 import { RevealService } from './reveal.service';
 import { UnitsController } from './units.controller';
 import { SuggestionService } from './suggestion.service';
@@ -28,6 +29,7 @@ import { SuggestionService } from './suggestion.service';
     RevealService,
     SuggestionService,
     RescanService,
+    StrayFilesService,
   ],
   exports: [DocumentsRepository, DocumentsService],
 })

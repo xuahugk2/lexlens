@@ -103,6 +103,7 @@ Phase 5 added the optional `skippedFiles` list (`folder/name`) to `RescanRespons
 | 0.12.0  | #17 | `npm run backup` makes a safe backup while the app is running          |
 | 0.12.1  | #18 | Wrapped Article titles are joined into one title                       |
 | 0.13.0  | #19 | "Back up…" in the More menu: back up from the app                      |
+| 0.14.0  | #20 | Rescan reports same-content copies and nested folders, with Delete     |
 
 The rules are in the README ("Versioning"). The first four rows were numbered afterwards; their branch types were assumed to be `feat`.
 

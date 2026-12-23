@@ -154,11 +154,34 @@ export interface FacetsResponse {
   issuingBodies: { name: string; count: number }[];
 }
 
+/** A PDF in a type folder whose content is already stored as another document. */
+export interface DuplicateFile {
+  path: string; // folder/name
+  duplicateOf: { id: number; docNumber: string };
+}
+
+/** A folder inside a type folder. Rescan only reads the PDFs directly in a type folder, so these are not added. */
+export interface NestedFolder {
+  path: string; // folder/sub-folder
+  files: number; // files of any kind inside it, at any depth
+}
+
+export interface DeleteStrayRequest {
+  paths: string[]; // duplicate files and nested folders from a rescan result
+}
+
+export interface DeleteStrayResponse {
+  deleted: string[];
+  failed: { path: string; message: string }[];
+}
+
 export interface RescanResponse {
   added: DocumentDto[]; // new files found, flagged needsMetadata
   alreadyIndexed: number;
   skippedFolders: string[]; // sub-folders that match no document type
   skippedFiles?: string[]; // files that could not be read this time (folder/name); the next rescan retries
+  duplicates?: DuplicateFile[]; // copies of a stored PDF; kept on disk until the person deletes them
+  nestedFolders?: NestedFolder[];
   missingFiles: DocumentDto[]; // rows whose PDF is no longer on disk (never deleted automatically)
 }
 
@@ -202,6 +225,7 @@ export interface ApiEndpoints {
     response: MetadataSuggestion;
   };
   'POST /api/documents/rescan': { response: RescanResponse };
+  'POST /api/documents/rescan/delete': { body: DeleteStrayRequest; response: DeleteStrayResponse };
   'POST /api/backup': { body: BackupRequest; response: BackupResponse };
   'POST /api/backup/reveal': { response: void };
   'POST /api/index/rebuild': { response: IndexStatusResponse };

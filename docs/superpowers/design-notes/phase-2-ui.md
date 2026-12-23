@@ -93,3 +93,12 @@ The PDF sits on the `wash` colour as light sheets with a thin rule and no shadow
 - **Errors:** the server's own sentence in a danger banner above the field (the folder does not exist, it is inside the project); the typed path stays, so one character can be fixed.
 - Generic defaults rejected: a success toast, a progress bar for a two-second copy, a folder-picker button that cannot return a real path from a browser, a "backup complete" illustration.
 
+## Copies and folders in the Rescan result (0.14.0)
+
+- Two new sections under "added", each opening with one plain sentence saying why the files were not added (same content as a stored document; only PDFs directly in a type folder are added). Each row is a single line: the path, a quiet second line ("Same content as 100/2015/QH13", "3 files") and an icon-only trash button (label "Delete <path>" for screen readers, tooltip "Delete") at the right end of the same line.
+- "Delete all (N)" is the one danger-coloured button, at the left of the footer next to Done, text only. N counts what is still listed and falls as rows go.
+- Every delete is confirmed in place: the footer is replaced by one sentence ("Delete 2 copies and 1 folder? The files in a folder are deleted first, then the folder. This cannot be undone.") with Keep and Delete. No second dialog on top of a dialog; row buttons are disabled while the question is open.
+- Rows leave the list when the server confirms them; a row the server kept stays, with the reason in red under it. "Deleted 3 items." is a plain status line, no toast.
+- The owner asked for icon-only row buttons and a text-only Delete all. The icon is an inline outlined bin in the text colour; it appears only on the row buttons, so it marks "this destroys a file" and nothing else.
+- Real screenshots at 1280 and 390 px, light and dark: the row button stays one line high, the confirm text on its own line with the two buttons right-aligned below it on the phone, long paths wrap and never push the Delete button off the line.
+

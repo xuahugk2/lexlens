@@ -83,7 +83,58 @@ Từ khóa xyloph.`,
     put('quyet-dinh', 'copy.pdf', pdf);
     const res = await rescan().expect(200);
     expect(res.body.added).toEqual([]);
-    expect(res.body.alreadyIndexed).toBe(2);
+    expect(res.body.alreadyIndexed).toBe(1);
+    expect(res.body.duplicates).toEqual([
+      { path: 'quyet-dinh/copy.pdf', duplicateOf: { id: expect.any(Number), docNumber: 'a' } },
+    ]);
+  });
+
+  it('keeps reporting a same-content copy until it is deleted, and never reports the stored file', async () => {
+    const pdf = await buildPdf([LONG]);
+    put('luat', 'a.pdf', pdf);
+    const first = await rescan().expect(200);
+    expect(first.body.added).toHaveLength(1);
+    expect(first.body.duplicates).toEqual([]);
+    put('luat', 'a - Copy.pdf', pdf);
+    const second = await rescan().expect(200);
+    const third = await rescan().expect(200);
+    expect(third.body.duplicates).toEqual(second.body.duplicates);
+    expect(second.body.duplicates.map((d: { path: string }) => d.path)).toEqual([
+      'luat/a - Copy.pdf',
+    ]);
+    expect(second.body.alreadyIndexed).toBe(1);
+  });
+
+  it('treats the first of two identical new files as the document and the other as its copy', async () => {
+    const pdf = await buildPdf([LONG]);
+    put('luat', 'a.pdf', pdf);
+    put('luat', 'b.pdf', pdf);
+    const res = await rescan().expect(200);
+    expect(res.body.added).toHaveLength(1);
+    expect(res.body.duplicates.map((d: { path: string }) => d.path)).toEqual(['luat/b.pdf']);
+  });
+
+  it('reports PDFs in a folder inside a type folder, counts what is in it, and adds none of them', async () => {
+    put('luat', 'top.pdf', await buildPdf([LONG]));
+    put('luat/2015', 'one.pdf', await buildPdf([LONG + ' một']));
+    put('luat/2015', 'notes.txt', 'x');
+    put('luat/2015/old', 'two.pdf', await buildPdf([LONG + ' hai']));
+    put('quyet-dinh/empty', '.keep', '');
+    const res = await rescan().expect(200);
+    expect(res.body.added).toHaveLength(1);
+    expect(res.body.nestedFolders).toEqual([
+      { path: 'luat/2015', files: 3 },
+      { path: 'quyet-dinh/empty', files: 1 },
+    ]);
+  });
+
+  it('does not report a linked folder, nor folders inside a folder that matches no type', async () => {
+    put('random/inner', 'x.pdf', await buildPdf([LONG]));
+    mkdirSync(join(root, 'luat'), { recursive: true });
+    symlinkSync(join(root, 'random'), join(root, 'luat', 'linked'), 'dir');
+    const res = await rescan().expect(200);
+    expect(res.body.nestedFolders).toEqual([]);
+    expect(res.body.skippedFolders).toEqual(['random']);
   });
 
   it('skips unknown folders and ignores non-PDF files and symlinks', async () => {

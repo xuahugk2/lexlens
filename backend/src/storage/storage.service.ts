@@ -1,5 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  readdir,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { slugify } from '../text/slugify';
@@ -81,5 +91,53 @@ export class StorageService {
       out.push({ folder: dir.name, files });
     }
     return out;
+  }
+
+  /** What `rel` is on disk, without following a symbolic link. */
+  async kind(rel: string): Promise<'file' | 'folder' | 'other' | 'missing'> {
+    try {
+      const st = await lstat(this.resolve(rel));
+      if (st.isFile()) return 'file';
+      if (st.isDirectory()) return 'folder';
+      return 'other';
+    } catch {
+      return 'missing';
+    }
+  }
+
+  /** The folders directly inside a type folder, with how many files each holds at any depth. */
+  async nestedFolders(folder: string): Promise<{ path: string; files: number }[]> {
+    const entries = await readdir(this.resolve(folder), { withFileTypes: true });
+    const out: { path: string; files: number }[] = [];
+    for (const e of entries
+      .filter((x) => x.isDirectory())
+      .sort((a, b) => a.name.localeCompare(b.name))) {
+      out.push({
+        path: `${folder}/${e.name}`,
+        files: await this.countFiles(resolve(this.documentsRoot, folder, e.name)),
+      });
+    }
+    return out;
+  }
+
+  private async countFiles(abs: string): Promise<number> {
+    let n = 0;
+    for (const e of await readdir(abs, { withFileTypes: true })) {
+      n += e.isDirectory() ? await this.countFiles(resolve(abs, e.name)) : 1;
+    }
+    return n;
+  }
+
+  /** Deletes every file inside a folder, then the folders themselves, deepest first. A link is removed, never followed. */
+  async removeFolder(rel: string): Promise<void> {
+    const walk = async (abs: string): Promise<void> => {
+      for (const e of await readdir(abs, { withFileTypes: true })) {
+        const child = resolve(abs, e.name);
+        if (e.isDirectory()) await walk(child);
+        else await unlink(child);
+      }
+      await rmdir(abs);
+    };
+    await walk(this.resolve(rel));
   }
 }

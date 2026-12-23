@@ -71,7 +71,7 @@ lexlens/
 - Effective status is computed, never stored: `upcoming` if `effective_date` is later than today, otherwise `in_force`. Upcoming documents show a "Not yet effective" badge.
 - Browse and filter by type, issuing body, issued date range and effective status.
 - "Open folder" reveals the file in Windows Explorer (`explorer.exe /select,<path>`) using a path built on the server from database data only, never a client-supplied path.
-- "Rescan storage" indexes PDF files copied by hand into the type folders.
+- "Rescan storage" indexes PDF files copied by hand into the type folders. Only PDFs directly inside a type folder are added. It also reports what it did not add and why: a PDF whose content is already stored as another document (a copy; the stored file itself is never listed) and a folder inside a type folder (with the number of files in it at any depth). Each one has a trash-icon button (no text) at the end of its line, and a text button "Delete all (N)" deletes every listed one. Every delete asks first and cannot be undone. Deleting a folder deletes the files in it first and then the folder. The server checks each path again before deleting: it must be a PDF whose content is stored under another path, or a folder directly inside a type folder that holds no stored document's file; the stored file of a document, a type folder, a folder without a type, a path outside storage and a file inside a nested folder on its own are refused with a reason. A symbolic link inside a folder is removed, never followed.
 
 ### Storage folders
 
@@ -257,6 +257,7 @@ All routes are under `/api` and use JSON unless noted. Errors always use `ApiErr
 | `GET /api/documents/needs-metadata` | none | `200 DocumentDto[]`, oldest first | Edit form and "Fill in details": which document comes next |
 | `GET /api/documents/:id/metadata-suggestion` | none | `200 MetadataSuggestion` | Edit form of a document that "Needs metadata" |
 | `POST /api/documents/rescan` | none | `200 RescanResponse` | "Rescan storage" |
+| `POST /api/documents/rescan/delete` | `{ paths }` (1 to 500) | `200 DeleteStrayResponse` (`deleted`, and `failed` with a reason for each path that was kept) | The Delete buttons in the rescan result |
 | `POST /api/backup` | `{ folder }` | `201 BackupResponse` | "Back up…" |
 | `POST /api/backup/reveal` | none | `204` | "Open folder" in the Back up dialog (opens the last backup this server made; no path is accepted) |
 | `POST /api/index/rebuild` | none | `202 IndexStatusResponse` | "Rebuild search index" |
@@ -497,11 +498,18 @@ export interface UnitTextResponse {
 export interface BackupRequest { folder: string }
 export interface BackupResponse { folder: string; documents: number; files: number; bytes: number }
 
+export interface DuplicateFile { path: string; duplicateOf: { id: number; docNumber: string } }
+export interface NestedFolder { path: string; files: number }
+export interface DeleteStrayRequest { paths: string[] }
+export interface DeleteStrayResponse { deleted: string[]; failed: { path: string; message: string }[] }
+
 export interface RescanResponse {
   added: DocumentDto[];       // new files found, flagged needsMetadata
   alreadyIndexed: number;
   skippedFolders: string[];   // sub-folders that match no document type
   skippedFiles?: string[];    // files that could not be read this time (folder/name); the next rescan retries
+  duplicates?: DuplicateFile[]; // copies of a stored PDF; kept on disk until deleted
+  nestedFolders?: NestedFolder[];
   missingFiles: DocumentDto[];// rows whose PDF is no longer on disk (never deleted automatically)
 }
 
@@ -527,6 +535,7 @@ export interface ApiEndpoints {
   'POST /api/documents/suggestion': { body: { file: Blob }; response: SuggestionResponse };
   'GET /api/documents/:id/metadata-suggestion': { params: { id: number }; response: MetadataSuggestion };
   'POST /api/documents/rescan': { response: RescanResponse };
+  'POST /api/documents/rescan/delete': { body: DeleteStrayRequest; response: DeleteStrayResponse };
   'POST /api/backup': { body: BackupRequest; response: BackupResponse };
   'POST /api/backup/reveal': { response: void };
   'POST /api/index/rebuild': { response: IndexStatusResponse };
