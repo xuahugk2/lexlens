@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { DocumentDto, RescanResponse } from '@shared/contracts';
+import type { DocumentDto, DuplicateFile, NestedFolder, RescanResponse } from '@shared/contracts';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -49,6 +49,8 @@ export class RescanService {
     const added: DocumentDto[] = [];
     const skippedFolders: string[] = [];
     const skippedFiles: string[] = [];
+    const duplicates: DuplicateFile[] = [];
+    const nestedFolders: NestedFolder[] = [];
     let alreadyIndexed = 0;
 
     for (const { folder, files } of await this.storage.listTypeFolders()) {
@@ -57,6 +59,7 @@ export class RescanService {
         skippedFolders.push(folder);
         continue;
       }
+      nestedFolders.push(...(await this.storage.nestedFolders(folder)));
       for (const name of files) {
         const rel = `${folder}/${name}`;
         let abs: string;
@@ -71,8 +74,17 @@ export class RescanService {
           skippedFiles.push(rel);
           continue;
         }
-        if (this.repo.findBySha(sha256)) {
-          alreadyIndexed++;
+        const stored = this.repo.findBySha(sha256);
+        if (stored) {
+          if (stored.file_path === rel) {
+            alreadyIndexed++;
+          } else {
+            // the same content is already stored as another document; the copy stays until deleted
+            duplicates.push({
+              path: rel,
+              duplicateOf: { id: stored.id, docNumber: stored.doc_number },
+            });
+          }
           continue;
         }
         const stem = name.replace(/\.pdf$/i, '');
@@ -102,6 +114,14 @@ export class RescanService {
     for (const row of this.repo.allDocuments()) {
       if (!(await this.storage.exists(row.file_path))) missingFiles.push(toDocumentDto(row));
     }
-    return { added, alreadyIndexed, skippedFolders, skippedFiles, missingFiles };
+    return {
+      added,
+      alreadyIndexed,
+      skippedFolders,
+      skippedFiles,
+      duplicates,
+      nestedFolders,
+      missingFiles,
+    };
   }
 }
