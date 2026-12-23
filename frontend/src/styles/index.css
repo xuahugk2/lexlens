@@ -886,3 +886,49 @@ mark {
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
+
+/* ---- rescan: copies and folders that were not added ---- */
+.stray-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stray-name {
+  display: grid;
+  min-width: 0;
+}
+.stray-path {
+  overflow-wrap: anywhere;
+}
+.stray-detail {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.stray-reason {
+  margin: 2px 0 0;
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+.rescan .form-actions .ui-button {
+  white-space: nowrap;
+}
+.ui-button.stray-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 40px;
+  padding-inline: 10px;
+}
+.ui-button .trash-icon {
+  flex: none;
+}
+.stray-confirm {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.stray-confirm p {
+  flex: 1 1 100%;
+  margin: 0;
+}

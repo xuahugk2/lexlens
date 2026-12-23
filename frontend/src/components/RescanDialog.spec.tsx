@@ -160,4 +160,127 @@ describe('RescanDialog', () => {
     await screen.findByText(/No new files/);
     expect(screen.queryByRole('button', { name: 'Fill in details' })).not.toBeInTheDocument();
   });
+
+  describe('copies and folders it does not add', () => {
+    const found = () =>
+      reply({
+        alreadyIndexed: 4,
+        duplicates: [
+          { path: 'luat/a - Copy.pdf', duplicateOf: { id: 3, docNumber: '100/2015/QH13' } },
+          { path: 'quyet-dinh/b.pdf', duplicateOf: { id: 4, docNumber: '7/2020/QD' } },
+        ],
+        nestedFolders: [{ path: 'luat/2015', files: 3 }],
+      });
+    const open = () =>
+      renderWithProviders(
+        <RescanDialog onClose={() => {}} onOpenDocument={() => {}} onFillIn={() => {}} />,
+      );
+
+    it('lists each copy with what it duplicates, and each folder with its file count', async () => {
+      fakeApi({ 'POST /api/documents/rescan': { json: found() } });
+      open();
+      expect(await screen.findByText('luat/a - Copy.pdf')).toBeInTheDocument();
+      expect(screen.getByText(/Same content as 100\/2015\/QH13/)).toBeInTheDocument();
+      expect(screen.getByText('luat/2015')).toBeInTheDocument();
+      expect(screen.getByText('3 files')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete luat/a - Copy.pdf' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete luat/2015' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete all (3)' })).toBeInTheDocument();
+    });
+
+    it('shows nothing about them when there are none', async () => {
+      fakeApi({
+        'POST /api/documents/rescan': { json: reply({ duplicates: [], nestedFolders: [] }) },
+      });
+      open();
+      await screen.findByText(/No new files/);
+      expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+    });
+
+    it('asks before deleting one row, and keeps it when told to keep it', async () => {
+      const fake = fakeApi({ 'POST /api/documents/rescan': { json: found() } });
+      open();
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Delete luat/a - Copy.pdf' }),
+      );
+      expect(screen.getByText('Delete 1 copy? This cannot be undone.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
+      expect(screen.queryByText(/This cannot be undone/)).not.toBeInTheDocument();
+      expect(fake.calls.some((c) => c.url.pathname.endsWith('/delete'))).toBe(false);
+    });
+
+    it('deletes one copy after confirming and removes its row', async () => {
+      const fake = fakeApi({
+        'POST /api/documents/rescan': { json: found() },
+        'POST /api/documents/rescan/delete': {
+          json: { deleted: ['luat/a - Copy.pdf'], failed: [] },
+        },
+      });
+      open();
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Delete luat/a - Copy.pdf' }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(screen.queryByText('luat/a - Copy.pdf')).not.toBeInTheDocument());
+      expect(fake.calls.find((c) => c.url.pathname.endsWith('/delete'))?.body).toEqual({
+        paths: ['luat/a - Copy.pdf'],
+      });
+      expect(screen.getByText('quyet-dinh/b.pdf')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete all (2)' })).toBeInTheDocument();
+    });
+
+    it('deletes everything with Delete all, saying the folder goes after its files', async () => {
+      const fake = fakeApi({
+        'POST /api/documents/rescan': { json: found() },
+        'POST /api/documents/rescan/delete': {
+          json: { deleted: ['luat/a - Copy.pdf', 'quyet-dinh/b.pdf', 'luat/2015'], failed: [] },
+        },
+      });
+      open();
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete all (3)' }));
+      expect(
+        screen.getByText(
+          'Delete 2 copies and 1 folder? The files in a folder are deleted first, then the folder. This cannot be undone.',
+        ),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(screen.queryByText('luat/2015')).not.toBeInTheDocument());
+      expect(fake.calls.find((c) => c.url.pathname.endsWith('/delete'))?.body).toEqual({
+        paths: ['luat/a - Copy.pdf', 'quyet-dinh/b.pdf', 'luat/2015'],
+      });
+      expect(screen.queryByRole('button', { name: /Delete all/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Deleted 3 items.');
+    });
+
+    it('keeps the rows that could not be deleted, with the reason', async () => {
+      fakeApi({
+        'POST /api/documents/rescan': { json: found() },
+        'POST /api/documents/rescan/delete': {
+          json: {
+            deleted: ['quyet-dinh/b.pdf', 'luat/2015'],
+            failed: [{ path: 'luat/a - Copy.pdf', message: 'Could not delete it: EBUSY.' }],
+          },
+        },
+      });
+      open();
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete all (3)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(await screen.findByText('Could not delete it: EBUSY.')).toBeInTheDocument();
+      expect(screen.getByText('luat/a - Copy.pdf')).toBeInTheDocument();
+      expect(screen.queryByText('quyet-dinh/b.pdf')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete all (1)' })).toBeInTheDocument();
+    });
+
+    it('shows the server error when the request fails', async () => {
+      fakeApi({
+        'POST /api/documents/rescan': { json: found() },
+        'POST /api/documents/rescan/delete': { networkError: true },
+      });
+      open();
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete all (3)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText('luat/2015')).toBeInTheDocument();
+    });
+  });
 });
