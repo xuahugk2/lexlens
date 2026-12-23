@@ -19,6 +19,7 @@ const PHASE: Record<
   'POST /api/documents/suggestion': '5a',
   'GET /api/documents/:id/metadata-suggestion': '5a',
   'POST /api/documents/rescan': '5b',
+  'POST /api/documents/rescan/delete': '5b',
   'POST /api/index/rebuild': '5c',
   'GET /api/units/:id': 'copy',
   'GET /api/documents/needs-metadata': 'next',

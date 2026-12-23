@@ -20,6 +20,7 @@ import { createReadStream } from 'node:fs';
 import type {
   DocumentDto,
   MetadataSuggestion,
+  DeleteStrayResponse,
   RescanResponse,
   SuggestionResponse,
 } from '@shared/contracts';
@@ -29,7 +30,9 @@ import { DocumentInputDto } from './dto/document-input.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentsService } from './documents.service';
 import type { UploadedPdf } from './pdf-upload';
+import { DeleteStrayDto } from './dto/delete-stray.dto';
 import { RescanService } from './rescan.service';
+import { StrayFilesService } from './stray-files.service';
 import { RevealService } from './reveal.service';
 import { SuggestionService } from './suggestion.service';
 
@@ -47,6 +50,7 @@ export class DocumentsController {
     private readonly reveal: RevealService,
     private readonly suggestions: SuggestionService,
     private readonly rescanService: RescanService,
+    private readonly strays: StrayFilesService,
   ) {}
 
   @Post()
@@ -63,6 +67,12 @@ export class DocumentsController {
   @HttpCode(200)
   rescan(): Promise<RescanResponse> {
     return this.rescanService.run();
+  }
+
+  @Post('rescan/delete')
+  @HttpCode(200)
+  deleteStrays(@Body() body: DeleteStrayDto): Promise<DeleteStrayResponse> {
+    return this.strays.delete(body.paths);
   }
 
   @Post('suggestion')
