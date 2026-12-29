@@ -14,6 +14,7 @@ import { buildMatchIndex, startMatch, stepMatch } from '../lib/match-index';
 import { DocBadges } from './DocBadges';
 import { Banner } from './ui/Banner';
 import { Button } from './ui/Button';
+import { IconButton } from './ui/IconButton';
 import { MatchControls, type MatchState } from './viewer/MatchControls';
 import { PdfViewer } from './viewer/PdfViewer';
 
@@ -225,14 +226,7 @@ function ViewerContent({
             <Button onClick={reveal.reveal} disabled={reveal.status === 'working'}>
               Open folder
             </Button>
-            <button
-              type="button"
-              className="ui-icon-button"
-              aria-label="Close viewer"
-              onClick={onClose}
-            >
-              ×
-            </button>
+            <IconButton label="Close viewer" onClick={onClose}>×</IconButton>
           </div>
         </div>
         {phone ? (

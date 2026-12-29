@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { IconButton } from './IconButton';
 
 /**
  * Modal built on the native <dialog>: Esc closes it and focus returns to what opened it.
@@ -62,15 +63,7 @@ export function Dialog({
     >
       <div className="ui-dialog-head">
         <h2 id={titleId}>{title}</h2>
-        <button
-          type="button"
-          className="ui-icon-button"
-          aria-label="Close"
-          disabled={!closable}
-          onClick={onClose}
-        >
-          ×
-        </button>
+        <IconButton label="Close" disabled={!closable} onClick={onClose}>×</IconButton>
       </div>
       <div className="ui-dialog-body">{children}</div>
     </dialog>
