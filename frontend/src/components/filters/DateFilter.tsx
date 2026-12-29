@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { displayToIso, isoToDisplay } from '../../lib/dates';
 import { FilterMenu } from './FilterMenu';
+import { Input } from '../motion/input';
 
 interface Range {
   issuedFrom: string | undefined;
@@ -66,21 +67,21 @@ export function DateFilter({
         >
           <label>
             From
-            <input
+            <Input
               inputMode="numeric"
               placeholder="DD-MM-YYYY"
               value={a}
-              onChange={(e) => setA(e.target.value)}
+              onChange={setA}
               autoFocus
             />
           </label>
           <label>
             To
-            <input
+            <Input
               inputMode="numeric"
               placeholder="DD-MM-YYYY"
               value={b}
-              onChange={(e) => setB(e.target.value)}
+              onChange={setB}
             />
           </label>
           {error && (

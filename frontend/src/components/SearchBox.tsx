@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Input } from './motion/input';
 
 const DEBOUNCE_MS = 250;
 
@@ -28,9 +29,10 @@ export function SearchBox({ value, onCommit }: { value: string; onCommit: (q: st
   }, [text, composing, onCommit]);
 
   return (
-    <input
+    <Input
       type="search"
-      className="search-box"
+      className="search-box-root"
+      classNames={{ root: 'top-bar-search', field: 'search-box-field', input: 'search-box' }}
       aria-label="Search documents"
       title="Shortcuts: / search, j k results, n N matches, Esc close"
       placeholder="Search by a few words, a number or an Article"
@@ -38,7 +40,7 @@ export function SearchBox({ value, onCommit }: { value: string; onCommit: (q: st
       autoComplete="off"
       spellCheck={false}
       value={text}
-      onChange={(e) => setText(e.target.value)}
+      onChange={setText}
       onCompositionStart={() => setComposing(true)}
       onCompositionEnd={(e) => {
         setText(e.currentTarget.value);

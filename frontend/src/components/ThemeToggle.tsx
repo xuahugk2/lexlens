@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { applyTheme, currentTheme, type Theme } from '../lib/theme';
+import { IconButton } from './ui/IconButton';
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(currentTheme);
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
   return (
-    <button
-      type="button"
-      className="ui-icon-button"
-      aria-label={`Switch to ${next} theme`}
+    <IconButton
+      label={`Switch to ${next} theme`}
       onClick={() => {
         applyTheme(next);
         setTheme(next);
@@ -32,6 +31,6 @@ export function ThemeToggle() {
           <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
         )}
       </svg>
-    </button>
+    </IconButton>
   );
 }

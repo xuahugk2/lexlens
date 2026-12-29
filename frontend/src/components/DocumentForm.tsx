@@ -18,6 +18,7 @@ import { Banner } from './ui/Banner';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 import { Field } from './ui/Field';
+import { Input } from './motion/input';
 
 type Props = {
   onDone: (doc: DocumentDto) => void;
@@ -95,10 +96,11 @@ export function DocumentForm(props: Props) {
   useEffect(() => {
     latest.current = { values, touched, types: facets.data?.types ?? [] };
   });
-  const set = (key: keyof Values) => (e: { target: { value: string } }) => {
+  const setText = (key: keyof Values) => (value: string) => {
     setTouched((t) => new Set(t).add(key));
-    setValues((v) => ({ ...v, [key]: e.target.value }));
+    setValues((v) => ({ ...v, [key]: value }));
   };
+  const set = (key: keyof Values) => (e: { target: { value: string } }) => setText(key)(e.target.value);
 
   // what the last suggestion put in each field, so a newer suggestion may replace it
   const auto = useRef<Partial<Values>>({});
@@ -366,12 +368,12 @@ export function DocumentForm(props: Props) {
           </select>
         </Field>
         <Field label="Document number" error={errors.docNumber}>
-          <input value={values.docNumber} onChange={set('docNumber')} autoComplete="off" />
+          <Input value={values.docNumber} onChange={setText('docNumber')} autoComplete="off" />
         </Field>
         <Field label="Issuing body" error={errors.issuingBody}>
-          <input
+          <Input
             value={values.issuingBody}
-            onChange={set('issuingBody')}
+            onChange={setText('issuingBody')}
             list="issuing-bodies"
             autoComplete="off"
           />
@@ -383,24 +385,24 @@ export function DocumentForm(props: Props) {
         </datalist>
         <div className="form-row">
           <Field label="Issued date" error={errors.issuedDate} hint="DD-MM-YYYY">
-            <input
+            <Input
               value={values.issuedDate}
-              onChange={set('issuedDate')}
+              onChange={setText('issuedDate')}
               placeholder="DD-MM-YYYY"
               inputMode="numeric"
             />
           </Field>
           <Field label="Effective date" error={errors.effectiveDate} hint="DD-MM-YYYY, optional">
-            <input
+            <Input
               value={values.effectiveDate}
-              onChange={set('effectiveDate')}
+              onChange={setText('effectiveDate')}
               placeholder="DD-MM-YYYY"
               inputMode="numeric"
             />
           </Field>
         </div>
         <Field label="Signer" error={errors.signer}>
-          <input value={values.signer} onChange={set('signer')} autoComplete="off" />
+          <Input value={values.signer} onChange={setText('signer')} autoComplete="off" />
         </Field>
         <Field label="Summary" error={errors.summary}>
           <textarea value={values.summary} onChange={set('summary')} rows={3} />

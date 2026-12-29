@@ -12,6 +12,23 @@
   --danger: #b3261e;
   --warn: #8a5a00;
   --wash: #eef1f6;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--focus);
+  --primary-foreground: #ffffff;
+  --secondary: var(--wash);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --accent: var(--wash);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--focus);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -26,6 +43,23 @@
   --danger: #ff9a92;
   --warn: #f2c36b;
   --wash: #1b2b4d;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--focus);
+  --primary-foreground: #0f1a2e;
+  --secondary: var(--wash);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --accent: var(--wash);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--focus);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -39,5 +73,22 @@
     --danger: #ff9a92;
     --warn: #f2c36b;
     --wash: #1b2b4d;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --primary: var(--focus);
+    --primary-foreground: #0f1a2e;
+    --secondary: var(--wash);
+    --secondary-foreground: var(--ink);
+    --muted-foreground: var(--muted);
+    --accent: var(--wash);
+    --accent-foreground: var(--ink);
+    --destructive: var(--danger);
+    --border: var(--rule);
+    --input: var(--rule);
+    --ring: var(--focus);
   }
 }
