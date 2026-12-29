@@ -5,8 +5,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { DeleteDialog } from './components/DeleteDialog';
 import { DocumentForm } from './components/DocumentForm';
 import { RescanDialog } from './components/RescanDialog';
-import { ResultList } from './components/ResultList';
-import { ViewerPanel } from './components/ViewerPanel';
+import { Workspace } from './components/Workspace';
 import { TopBar } from './components/TopBar';
 import { FilterRow } from './components/FilterRow';
 import { Banner } from './components/ui/Banner';
@@ -154,25 +153,17 @@ export function App() {
       {health.data && !health.data.indexReady && <Banner>Search index is loading</Banner>}
       {indexStatus.data?.rebuilding && <Banner>Rebuilding search index…</Banner>}
       <FilterRow state={state} facets={facets.data} inert={behindOverlay} onChange={update} />
-      <main className="workspace">
-        <section className="results-column" aria-label="Results" inert={behindOverlay}>
-          <ResultList state={state} onOpen={onOpen} />
-        </section>
-        {state.doc !== undefined && (
-          <div className="viewer-column">
-            <ViewerPanel
-              docId={state.doc}
-              page={state.p}
-              terms={state.q.trim() === '' ? [] : highlightTerms}
-              onPage={(p) => update({ p })}
-              onClose={() => closeDoc()}
-              onGone={() => closeDoc(false)}
-              onEdit={(document) => setForm({ mode: 'edit', document })}
-              onDelete={setDeleting}
-            />
-          </div>
-        )}
-      </main>
+      <Workspace
+        state={state}
+        highlightTerms={highlightTerms}
+        inert={behindOverlay}
+        onOpen={onOpen}
+        onPage={(p) => update({ p })}
+        onClose={() => closeDoc()}
+        onGone={() => closeDoc(false)}
+        onEdit={(document) => setForm({ mode: 'edit', document })}
+        onDelete={setDeleting}
+      />
       {rescanning && (
         <RescanDialog
           onClose={() => setRescanning(false)}
