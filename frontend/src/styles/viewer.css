@@ -1,0 +1,282 @@
+/* ---- document panel ---- */
+.viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.viewer-head {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.viewer-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+.viewer-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.viewer-title h2 {
+  margin: 4px 0 0;
+  font: 600 18px/26px var(--font-serif);
+  max-width: 62ch;
+}
+.viewer-number {
+  color: var(--muted);
+}
+.viewer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 0;
+}
+.viewer-facts div {
+  display: flex;
+  gap: 8px;
+}
+.viewer-facts dt {
+  color: var(--muted);
+}
+.viewer-facts dd {
+  margin: 0;
+}
+.viewer-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.viewer-status:empty {
+  display: none;
+}
+.viewer-actions {
+  display: flex;
+  gap: 8px;
+}
+.viewer-body {
+  padding: 24px 20px;
+  color: var(--muted);
+}
+.viewer-body p {
+  margin: 0 0 8px;
+  max-width: 62ch;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer {
+    animation: viewer-in 180ms ease-out;
+  }
+  @keyframes viewer-in {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+}
+@media (max-width: 1023px) {
+  .viewer-column {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--paper);
+  }
+}
+
+/* ---- PDF pages ---- */
+.pdf-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 12px;
+  padding: 16px;
+  scrollbar-gutter: stable;
+  background: var(--wash);
+}
+.pdf-loading {
+  color: var(--muted);
+  margin: 24px 0;
+}
+.pdf-page {
+  position: relative;
+  flex: none;
+  background: #fff;
+  border: 1px solid var(--rule);
+  box-shadow: none;
+}
+.pdf-page canvas {
+  display: block;
+}
+.pdf-page-number {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  transform: translateY(100%);
+  padding-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  opacity: 1;
+}
+.textLayer span,
+.textLayer br {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+.textLayer ::selection {
+  background: color-mix(in srgb, var(--focus) 35%, transparent);
+}
+.textLayer mark {
+  color: transparent;
+  background: color-mix(in srgb, var(--highlight) 55%, transparent);
+  border-radius: 2px;
+  padding: 0;
+}
+.textLayer mark[data-active='true'] {
+  background: color-mix(in srgb, var(--highlight) 70%, transparent);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* ---- viewer header controls ---- */
+.viewer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.match-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.match-count {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.viewer-facts-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px 20px;
+}
+.viewer-notice {
+  margin: 0;
+  color: var(--muted);
+}
+.viewer-notice:empty {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .viewer-title-row {
+    flex-direction: column-reverse;
+  }
+  .viewer-tools {
+    justify-content: flex-start;
+    align-self: stretch;
+  }
+}
+.viewer-more {
+  display: grid;
+  gap: 12px;
+}
+.viewer-more > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.viewer-more[open] > summary {
+  margin-bottom: 8px;
+}
+@media (max-width: 1023px) {
+  .viewer-head {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .viewer-title h2 {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .viewer-tools .ui-button {
+    padding: 4px 10px;
+  }
+}
+.viewer-tools .ui-button {
+  white-space: nowrap;
+}
+
+.rescan section {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+}
+.rescan p {
+  margin: 0 0 6px;
+}
+.rescan-summary {
+  font-weight: 500;
+}
+.rescan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* ---- forced colors (Windows high contrast): keep highlights and the active chip visible ---- */
+@media (forced-colors: active) {
+  mark {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
+  }
+  .textLayer mark {
+    background: transparent;
+    color: transparent;
+    outline: 1px solid Highlight;
+  }
+  .textLayer mark[data-active='true'] {
+    outline: 3px solid Highlight;
+  }
+  .filter-chip.is-active {
+    border-width: 3px;
+  }
+  .menu button[aria-pressed='true'] {
+    text-decoration: underline;
+  }
+}
+
+.backup-path {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--wash);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
