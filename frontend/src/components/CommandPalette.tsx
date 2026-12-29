@@ -19,13 +19,13 @@ export function CommandPalette({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
+      setQuery('');
       window.requestAnimationFrame(() => inputRef.current?.focus());
     } else if (!open && dialog.open) {
       dialog.close();
@@ -59,23 +59,7 @@ export function CommandPalette({
           <input
             ref={inputRef}
             value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActiveIndex(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                setActiveIndex((index) => Math.max(index - 1, 0));
-              } else if (event.key === 'Enter' && filtered.length > 0) {
-                event.preventDefault();
-                onClose();
-                filtered[Math.min(activeIndex, filtered.length - 1)].run();
-              }
-            }}
+            onChange={(event) => setQuery(event.target.value)}
             placeholder="Search commands…"
             aria-label="Search commands"
           />
@@ -84,14 +68,13 @@ export function CommandPalette({
         <div className="command-palette-list" role="listbox" aria-label="Available commands">
           {filtered.length === 0 ? (
             <p className="command-palette-empty">No matching commands.</p>
-          ) : filtered.map((command, index) => (
+          ) : filtered.map((command) => (
             <button
               type="button"
               className="command-palette-item"
               key={command.label}
               role="option"
-              aria-selected={activeIndex === index}
-              onMouseEnter={() => setActiveIndex(index)}
+              aria-selected="false"
               onClick={() => {
                 onClose();
                 command.run();
