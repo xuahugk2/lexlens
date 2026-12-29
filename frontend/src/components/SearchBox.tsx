@@ -32,7 +32,7 @@ export function SearchBox({ value, onCommit }: { value: string; onCommit: (q: st
     <Input
       type="search"
       className="search-box-root"
-      classNames={{ root: 'w-full min-w-0', field: 'search-box-field', input: 'search-box' }}
+      classNames={{ root: 'top-bar-search', field: 'search-box-field', input: 'search-box' }}
       aria-label="Search documents"
       title="Shortcuts: / search, j k results, n N matches, Esc close"
       placeholder="Search by a few words, a number or an Article"
