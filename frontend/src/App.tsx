@@ -1,6 +1,7 @@
 import type { DocumentDto } from '@shared/contracts';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { CommandPalette } from './components/CommandPalette';
 import { DeleteDialog } from './components/DeleteDialog';
 import { DocumentForm } from './components/DocumentForm';
 import { RescanDialog } from './components/RescanDialog';
@@ -15,6 +16,7 @@ import { useIndexStatus } from './hooks/useIndexStatus';
 import { useSearch } from './hooks/useSearch';
 import { useShortcuts } from './hooks/useShortcuts';
 import { useMediaQuery } from './hooks/useMediaQuery';
+import { useUiFeedback } from './components/MotionUiProvider';
 import { api } from './lib/api';
 import { ApiRequestError } from './lib/api-error';
 import { parsePageState, toSearchParams, type PageState } from './lib/url-state';
@@ -27,13 +29,26 @@ export function App() {
   >(null);
   const [deleting, setDeleting] = useState<DocumentDto | null>(null);
   const [rescanning, setRescanning] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const phoneOverlay = useMediaQuery('(max-width: 1023px)');
   const opener = useRef<HTMLElement | null>(null);
   const health = useHealth();
   const facets = useFacets();
   const indexStatus = useIndexStatus();
+  const { toast } = useUiFeedback();
   // same cache entry as the result list: the words to highlight in the PDF
   const { highlightTerms } = useSearch(state);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const update = useCallback(
     (patch: Partial<PageState>, push = false) => {
@@ -94,6 +109,36 @@ export function App() {
   const unreachable =
     health.error instanceof ApiRequestError && health.error.network ? health.error.message : null;
 
+  const commands = [
+    {
+      label: 'Focus search',
+      description: 'Jump to the document search field',
+      shortcut: '/',
+      run: () => {
+        const box = document.querySelector<HTMLInputElement>('.search-box');
+        box?.focus();
+        box?.select();
+        toast('Search is ready.', 'success');
+      },
+    },
+    {
+      label: 'Upload document',
+      description: 'Add a PDF to your legal document library',
+      run: () => {
+        setForm({ mode: 'upload' });
+        toast('Upload form opened.', 'success');
+      },
+    },
+    {
+      label: 'Rescan storage',
+      description: 'Check the document storage folder for changes',
+      run: () => {
+        setRescanning(true);
+        toast('Storage scan opened.');
+      },
+    },
+  ];
+
   return (
     <div className="app">
       <TopBar
@@ -102,7 +147,9 @@ export function App() {
         onSearch={onSearch}
         onUpload={() => setForm({ mode: 'upload' })}
         onRescan={() => setRescanning(true)}
+        onOpenCommands={() => setPaletteOpen(true)}
       />
+      <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
       {unreachable && <Banner tone="danger">{unreachable}</Banner>}
       {health.data && !health.data.indexReady && <Banner>Search index is loading</Banner>}
       {indexStatus.data?.rebuilding && <Banner>Rebuilding search index…</Banner>}
