@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fold } from '../../lib/fold';
 import { FilterMenu } from './FilterMenu';
+import { Input } from '../motion/input';
 
 export function BodyFilter({
   bodies,
@@ -24,13 +25,14 @@ export function BodyFilter({
     >
       {(close) => (
         <>
-          <input
+          <Input
             type="search"
-            className="menu-search"
+            className="w-full"
+            classNames={{ field: 'menu-search-field', input: 'menu-search' }}
             aria-label="Find an issuing body"
             placeholder="Find an issuing body"
             value={find}
-            onChange={(e) => setFind(e.target.value)}
+            onChange={setFind}
             autoFocus
           />
           {shown.length === 0 && <p className="menu-empty">No issuing body matches.</p>}
